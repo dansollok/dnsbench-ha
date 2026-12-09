@@ -1,0 +1,27 @@
+name: DNSBench
+version: "0.1.0"
+slug: dnsbench
+description: Compare DNS resolvers (router, Pi-hole, Unbound, public) from your Home Assistant host.
+url: https://github.com/dansollok/dnsbench-ha
+arch:
+  - aarch64
+  - amd64
+stage: experimental
+startup: application
+boot: auto
+init: true
+timeout: 20
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:speedometer
+panel_title: DNSBench
+panel_admin: true
+host_network: false
+hassio_api: false
+homeassistant_api: false
+auth_api: false
+backup: hot
+options:
+  log_level: info
+schema:
+  log_level: list(debug|info|warning|error)

@@ -56,8 +56,11 @@ def main() -> None:
             ]
             store.save_settings(current)
             store.close()
-        limits = (Limits(per_server_rate=100, global_rate=400, timeout_s=0.5, repeat_pause_s=0.05)
-                  if args.fast else Limits())
+        limits = (
+            Limits(per_server_rate=100, global_rate=400, timeout_s=0.5, repeat_pause_s=0.05)
+            if args.fast
+            else Limits()
+        )
         app = create_app(data, allowed_clients=["127.0.0.1", "::1"], limits=limits)
         print(json.dumps({"ports": [s.port for s in servers]}), flush=True, file=sys.stderr)
         uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")

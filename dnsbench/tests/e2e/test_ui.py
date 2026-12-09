@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -52,9 +53,12 @@ def test_full_flow_desktop(stack, new_page):
     add_server(page, "Fast fixture", fx["fast"])
     # Import two more, plus an invalid line and a duplicate.
     page.click("text=Import several (one per line)")
-    page.fill("#import-text", f"Slow fixture, 127.0.0.1:{fx['slow'].port}\n"
-                              f"Lossy fixture, 127.0.0.1:{fx['lossy'].port}\n"
-                              f"127.0.0.1:{fx['fast'].port}\nnot-an-address\n")
+    page.fill(
+        "#import-text",
+        f"Slow fixture, 127.0.0.1:{fx['slow'].port}\n"
+        f"Lossy fixture, 127.0.0.1:{fx['lossy'].port}\n"
+        f"127.0.0.1:{fx['fast'].port}\nnot-an-address\n",
+    )
     page.click("button:text-is('Import')")
     page.wait_for_selector(".ep-list >> text=Lossy fixture")
     page.wait_for_selector("#import-report >> text=Line 4")
@@ -87,12 +91,12 @@ def test_full_flow_desktop(stack, new_page):
     assert page.get_attribute("th:has(button[data-sort=median_ms])", "aria-sort") == "descending"
     with page.expect_download() as dl:
         page.click("a:text-is('JSON')")
-    data = json.loads(open(dl.value.path()).read())
+    data = json.loads(Path(dl.value.path()).read_text())
     assert data["format"] == "dnsbench-export"
     assert len(data["results"]) == data["run"]["planned"] == 300
     with page.expect_download() as dl2:
         page.click("a:text-is('CSV')")
-    rows_csv = list(csv.DictReader(io.StringIO(open(dl2.value.path()).read())))
+    rows_csv = list(csv.DictReader(io.StringIO(Path(dl2.value.path()).read_text())))
     assert len(rows_csv) == 300
     lat = {r["seq"]: r["latency_ms"] for r in data["results"]}
     for r in rows_csv[:20]:

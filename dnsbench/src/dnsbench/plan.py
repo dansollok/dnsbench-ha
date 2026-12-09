@@ -24,6 +24,7 @@ import hashlib
 import json
 import random
 import secrets
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 ALGORITHM_VERSION = 1
@@ -119,10 +120,10 @@ def build_plan(
     seed: int,
     pool: list[str],
     name_count: int,
-    qtypes: list[str],
+    qtypes: Sequence[str],
     server_count: int,
     negative_zone: str | None = None,
-    fixed_names: list[str] | None = None,
+    fixed_names: Sequence[str] | None = None,
 ) -> Plan:
     """Build the plan. ``fixed_names`` replays an existing workload exactly."""
     if server_count < 1:
@@ -163,8 +164,9 @@ def build_plan(
             for s in order:
                 f = first_seq[(t, s)]
                 plan.items.append(
-                    PlannedLookup(seq, s, i, name, t, "repeat", pair=plan.items[f].pair,
-                                  depends_on=f)
+                    PlannedLookup(
+                        seq, s, i, name, t, "repeat", pair=plan.items[f].pair, depends_on=f
+                    )
                 )
                 seq += 1
         if negative_zone is not None:

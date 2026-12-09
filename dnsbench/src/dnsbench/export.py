@@ -34,9 +34,9 @@ def csv_safe(v: Any) -> Any:
     return v
 
 
-def anonymize(detail: dict[str, Any], results: list[dict[str, Any]]) -> tuple[
-    dict[str, Any], list[dict[str, Any]]
-]:
+def anonymize(
+    detail: dict[str, Any], results: list[dict[str, Any]]
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Hide non-preset endpoint names/addresses, own domain names and the test zone."""
     det = copy.deepcopy(detail)
     res = copy.deepcopy(results)

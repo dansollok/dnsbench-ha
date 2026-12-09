@@ -41,8 +41,12 @@ async def test_cname_loop_flagged(fake):
 
 @pytest.mark.parametrize(
     ("mode", "status", "rcode"),
-    [("nxdomain", "nxdomain", 3), ("servfail", "servfail", 2), ("refused", "refused", 5),
-     ("nodata", "nodata", 0)],
+    [
+        ("nxdomain", "nxdomain", 3),
+        ("servfail", "servfail", 2),
+        ("refused", "refused", 5),
+        ("nodata", "nodata", 0),
+    ],
 )
 async def test_rcodes(fake, mode, status, rcode):
     fake.set_default(mode=mode, delay_ms=3)
@@ -182,6 +186,6 @@ def test_extract_answer_too_long_chain():
     q = dns.message.make_query("n0.test.", "A")
     resp = dns.message.make_response(q)
     for i in range(20):
-        resp.answer.append(dns.rrset.from_text(f"n{i}.test.", 60, "IN", "CNAME", f"n{i+1}.test."))
+        resp.answer.append(dns.rrset.from_text(f"n{i}.test.", 60, "IN", "CNAME", f"n{i + 1}.test."))
     recs, ttl, flags = extract_answer(resp, "n0.test.", "A")
     assert recs == [] and ttl is None and "cname_too_long" in flags

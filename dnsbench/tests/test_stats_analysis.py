@@ -48,9 +48,17 @@ def test_success_semantics():
 
 
 def R(server, qname, status="noerror", lat=10.0, series="first", qtype="A", **kw):
-    d = {"server": server, "qname": qname, "status": status,
-         "latency_ms": None if status == "timeout" else lat, "series": series,
-         "qtype": qtype, "pair": kw.pop("pair", None), "flags": [], "fallback": False}
+    d = {
+        "server": server,
+        "qname": qname,
+        "status": status,
+        "latency_ms": None if status == "timeout" else lat,
+        "series": series,
+        "qtype": qtype,
+        "pair": kw.pop("pair", None),
+        "flags": [],
+        "fallback": False,
+    }
     d.update(kw)
     return d
 
@@ -60,8 +68,10 @@ def servers(n):
 
 
 def make(server, n=50, fails=0, lat=10.0, fail_status="timeout"):
-    return [R(server, f"n{i}", fail_status if i < fails else "noerror", lat + i * 0.01)
-            for i in range(n)]
+    return [
+        R(server, f"n{i}", fail_status if i < fails else "noerror", lat + i * 0.01)
+        for i in range(n)
+    ]
 
 
 def test_49_of_50_qualifies_48_does_not():
@@ -136,8 +146,7 @@ def test_fast_lossy_server_never_wins():
     lossy = [R(0, f"n{i}", "timeout" if i % 5 == 0 else "noerror", 2.0) for i in range(50)]
     stable = [R(1, f"n{i}", "noerror", 20.0) for i in range(50)]
     third = [R(2, f"n{i}", "noerror", 25.0) for i in range(50)]
-    rec = recommend(lossy + stable + third, servers(3), ["A"], completed=True,
-                    profile="standard")
+    rec = recommend(lossy + stable + third, servers(3), ["A"], completed=True, profile="standard")
     assert rec["winner"] == 1
     text = conclusions(rec, [], [], servers(3), negative_enabled=True)
     assert any("S0 was not ranked. It had the lowest median (2.0 ms)" in t for t in text)
@@ -154,13 +163,21 @@ def test_series_stats_counters():
         R(0, "g", "noerror", 9.0, fallback=True, flags=["possible_block"]),
         R(0, "x", "noerror", 3.0, series="negative", flags=["unexpected_answer"]),
     ]
-    st = {(s["series"]): s for s in series_stats(res, {(0, "first", "A"): 8,
-                                                         (0, "negative", "A"): 1,
-                                                         (0, "repeat", "A"): 1})}
+    st = {
+        (s["series"]): s
+        for s in series_stats(
+            res, {(0, "first", "A"): 8, (0, "negative", "A"): 1, (0, "repeat", "A"): 1}
+        )
+    }
     f = st["first"]
     assert (f["planned"], f["attempted"], f["usable"], f["responses"]) == (8, 7, 2, 4)
     assert (f["nodata"], f["errors"], f["timeouts"], f["network_errors"], f["invalid"]) == (
-        1, 1, 1, 1, 1)
+        1,
+        1,
+        1,
+        1,
+        1,
+    )
     assert f["success_pct"] == pytest.approx(200 / 7)
     assert f["median_ms"] == 7.0 and f["fallbacks"] == 1 and f["possible_block"] == 1
     assert st["negative"]["usable"] == 0 and st["negative"]["unexpected"] == 1
@@ -171,9 +188,12 @@ def test_series_stats_counters():
 
 def test_cache_pairs():
     res = [
-        R(0, "a", lat=30, pair=1, ttl=300), R(0, "a", lat=5, series="repeat", pair=1, gap_ms=1000),
-        R(0, "b", "timeout", pair=2, ttl=None), R(0, "b", lat=6, series="repeat", pair=2),
-        R(0, "c", lat=20, pair=3, ttl=0), R(0, "c", lat=4, series="repeat", pair=3),
+        R(0, "a", lat=30, pair=1, ttl=300),
+        R(0, "a", lat=5, series="repeat", pair=1, gap_ms=1000),
+        R(0, "b", "timeout", pair=2, ttl=None),
+        R(0, "b", lat=6, series="repeat", pair=2),
+        R(0, "c", lat=20, pair=3, ttl=0),
+        R(0, "c", lat=4, series="repeat", pair=3),
         R(0, "z", lat=20, series="repeat", pair=99),
     ]
     (p,) = cache_pairs(res)
@@ -184,10 +204,25 @@ def test_cache_pairs():
 def test_conclusions_texts():
     res = make(0, lat=20) + make(1, lat=10)
     rec = recommend(res, servers(2), ["A"], completed=True, profile="standard")
-    stats = [{"server": 0, "series": "negative", "qtype": "A", "possible_block": 2,
-              "unexpected": 3, "fallbacks": 4}]
+    stats = [
+        {
+            "server": 0,
+            "series": "negative",
+            "qtype": "A",
+            "possible_block": 2,
+            "unexpected": 3,
+            "fallbacks": 4,
+        }
+    ]
     pairs = [{"server": 0, "qtype": "A", "complete_pairs": 5, "median_gain_ms": 12.0}]
     text = " ".join(conclusions(rec, stats, pairs, servers(2), negative_enabled=False))
-    for frag in ("S1 was fastest", "10.0 ms behind", "look like blocking", "unexpected answers",
-                 "retried over TCP", "does not prove", "Negative lookups (blue) were off"):
+    for frag in (
+        "S1 was fastest",
+        "10.0 ms behind",
+        "look like blocking",
+        "unexpected answers",
+        "retried over TCP",
+        "does not prove",
+        "Negative lookups (blue) were off",
+    ):
         assert frag in text

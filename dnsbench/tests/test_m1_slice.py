@@ -1,7 +1,5 @@
 """M1 vertical slice: two local fixtures, real packets, the faster wins, order swaps."""
 
-import asyncio
-
 from dnsbench.devtools.fakedns import Behavior, FakeDNSServer
 from dnsbench.stats import median
 from dnsbench.wire import lookup

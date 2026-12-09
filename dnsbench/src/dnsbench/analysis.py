@@ -135,8 +135,14 @@ def cache_pairs(results: Iterable[Result]) -> list[dict[str, Any]]:
             continue
         a = acc.setdefault(
             (key[0], key[1]),
-            {"pairs": 0, "complete": 0, "after_failed_first": 0, "diffs": [], "gaps": [],
-             "ttl_zero": 0},
+            {
+                "pairs": 0,
+                "complete": 0,
+                "after_failed_first": 0,
+                "diffs": [],
+                "gaps": [],
+                "ttl_zero": 0,
+            },
         )
         a["pairs"] += 1
         f_ok = is_success("first", f["status"])
@@ -218,8 +224,9 @@ def recommend(
                 "p95_all_ms": summarize(lat_all).p95,
                 "qualified": not reasons,
                 "reasons": reasons,
-                "_ok": {r["qname"]: float(r["latency_ms"]) for r in ok
-                        if r["latency_ms"] is not None},
+                "_ok": {
+                    r["qname"]: float(r["latency_ms"]) for r in ok if r["latency_ms"] is not None
+                },
             }
         )
     qualified = [e for e in entries if e["qualified"]]
@@ -277,8 +284,7 @@ def recommend(
         "common_names": len(common),
         "close_threshold_ms": threshold,
         "winner": winner,
-        "close_race": bool(winner is not None and len(ranking) > 1
-                           and ranking[1]["close_to_best"]),
+        "close_race": bool(winner is not None and len(ranking) > 1 and ranking[1]["close_to_best"]),
         "no_winner_reason": no_winner,
         "ranking": [e["server"] for e in ranking],
         "entries": entries,
@@ -314,8 +320,11 @@ def conclusions(
         out.append(line)
         for sid in rec["ranking"][1:]:
             e = entries[sid]
-            tag = " – a close race (practical threshold, not a significance test)" if e[
-                "close_to_best"] else ""
+            tag = (
+                " – a close race (practical threshold, not a significance test)"
+                if e["close_to_best"]
+                else ""
+            )
             out.append(
                 f"{names[sid]}: median {_fmt(e['median_common_ms'])}, "
                 f"{e['behind_ms']:.1f} ms behind{tag}."
@@ -341,8 +350,10 @@ def conclusions(
             who = names[p["server"]]
             basis = f"median of {p['complete_pairs']} complete pairs"
             if abs(gain) < 0.5:
-                out.append(f"{who}: Repeat was about as fast as First ({basis}, difference "
-                           f"{gain:+.2f} ms), so no clear cache effect.")
+                out.append(
+                    f"{who}: Repeat was about as fast as First ({basis}, difference "
+                    f"{gain:+.2f} ms), so no clear cache effect."
+                )
             elif gain > 0:
                 out.append(
                     f"{who}: Repeat was {_fmt(gain)} faster than First ({basis}). This suggests "
@@ -385,7 +396,11 @@ def histograms(results: Iterable[Result], series: str = "first") -> list[dict[st
     """
     per: dict[tuple[int, str], list[float]] = defaultdict(list)
     for r in results:
-        if r["series"] == series and is_success(series, r["status"]) and r["latency_ms"] is not None:
+        if (
+            r["series"] == series
+            and is_success(series, r["status"])
+            and r["latency_ms"] is not None
+        ):
             per[(r["server"], r["qtype"])].append(float(r["latency_ms"]))
     upper: dict[str, float] = {}
     for (_, qt), vals in per.items():
@@ -402,6 +417,15 @@ def histograms(results: Iterable[Result], series: str = "first") -> list[dict[st
                 overflow += 1 if v > top else 0
                 k = HIST_BINS - 1
             counts[k] += 1
-        out.append({"server": server, "qtype": qt, "series": series, "upper_ms": top,
-                    "counts": counts, "overflow": overflow, "total": len(vals)})
+        out.append(
+            {
+                "server": server,
+                "qtype": qt,
+                "series": series,
+                "upper_ms": top,
+                "counts": counts,
+                "overflow": overflow,
+                "total": len(vals),
+            }
+        )
     return out

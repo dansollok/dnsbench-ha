@@ -8,6 +8,7 @@ invalid lines with a reason. No runtime download and no history/log import.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
@@ -115,7 +116,7 @@ def builtin_domains() -> tuple[Domain, ...]:
 
 
 def select_pool(
-    regions: list[str] | None, custom: list[Domain], use_builtin: bool = True
+    regions: Sequence[str] | None, custom: list[Domain], use_builtin: bool = True
 ) -> list[Domain]:
     """Built-in names filtered by region, followed by custom names (deduplicated)."""
     pool: list[Domain] = []

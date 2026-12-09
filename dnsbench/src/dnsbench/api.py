@@ -81,8 +81,12 @@ def create_app(
         store.close()
 
     app = FastAPI(
-        title="DNSBench", version=__version__, docs_url=None, redoc_url=None,
-        openapi_url=None, lifespan=lifespan,
+        title="DNSBench",
+        version=__version__,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
     )
     app.state.service = service
     app.state.csrf = csrf_token
@@ -106,18 +110,26 @@ def create_app(
             sent = request.headers.get("x-dnsbench-csrf", "")
             if not hmac.compare_digest(sent, csrf_token):
                 return JSONResponse(
-                    {"detail": {"code": "csrf", "message": "Missing or invalid CSRF token. "
-                                "Reload the page."}}, 403)
+                    {
+                        "detail": {
+                            "code": "csrf",
+                            "message": "Missing or invalid CSRF token. Reload the page.",
+                        }
+                    },
+                    403,
+                )
             site = request.headers.get("sec-fetch-site")
             if site not in (None, "same-origin", "none"):
-                return JSONResponse({"detail": {"code": "csrf", "message": "Cross-site request"}},
-                                    403)
+                return JSONResponse(
+                    {"detail": {"code": "csrf", "message": "Cross-site request"}}, 403
+                )
             ctype = request.headers.get("content-type", "")
             if request.method in {"POST", "PUT", "PATCH"} and not ctype.startswith(
                 "application/json"
             ):
                 return JSONResponse(
-                    {"detail": {"code": "content_type", "message": "JSON body required"}}, 415)
+                    {"detail": {"code": "content_type", "message": "JSON body required"}}, 415
+                )
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = CSP
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -186,8 +198,14 @@ def create_app(
         if len(rep.added) > room:
             rep.invalid.append({"line": 0, "text": "", "error": "endpoint list is full (64)"})
         s.endpoints = s.endpoints + [
-            {"id": e.id, "name": e.name, "ip": e.ip, "port": e.port, "enabled": True,
-             "preset": None}
+            {
+                "id": e.id,
+                "name": e.name,
+                "ip": e.ip,
+                "port": e.port,
+                "enabled": True,
+                "preset": None,
+            }
             for e in added
         ]
         saved = service.save_settings(Settings.model_validate(s.model_dump()))
@@ -205,8 +223,12 @@ def create_app(
 
     @app.get("/api/domains/builtin")
     def builtin() -> dict[str, Any]:
-        return {"domains": [{"name": d.name, "region": d.region, "category": d.category}
-                            for d in builtin_domains()]}
+        return {
+            "domains": [
+                {"name": d.name, "region": d.region, "category": d.category}
+                for d in builtin_domains()
+            ]
+        }
 
     @app.post("/api/preview")
     def preview(body: RunRequest) -> dict[str, Any]:
@@ -216,8 +238,7 @@ def create_app(
         except ServiceError as exc:
             if exc.status_code != 400:
                 raise
-            return {"ok": False, "problem": {"code": exc.code, "message": exc.message,
-                                             **exc.extra}}
+            return {"ok": False, "problem": {"code": exc.code, "message": exc.message, **exc.extra}}
 
     @app.post("/api/runs", status_code=201)
     def start(body: RunRequest) -> dict[str, Any]:
@@ -262,7 +283,7 @@ def create_app(
     @app.get("/api/runs/{run_id}/export")
     def export(
         run_id: str,
-        format: str = Query("json", pattern="^(json|csv)$"),  # noqa: A002
+        format: str = Query("json", pattern="^(json|csv)$"),
         anonymized: bool = False,
     ) -> Response:
         _check_run_id(run_id)
@@ -278,8 +299,9 @@ def create_app(
         fname = f"dnsbench-{run_id}{suffix}.{format}"
         headers = {"Content-Disposition": f'attachment; filename="{fname}"'}
         if format == "csv":
-            return Response(to_csv(det, results), media_type="text/csv; charset=utf-8",
-                            headers=headers)
+            return Response(
+                to_csv(det, results), media_type="text/csv; charset=utf-8", headers=headers
+            )
         return Response(to_json(det, results), media_type="application/json", headers=headers)
 
     @app.get("/api/compare")

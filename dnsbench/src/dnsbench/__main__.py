@@ -20,8 +20,12 @@ import uvicorn
 from . import __version__
 from .api import create_app
 
-LEVELS = {"debug": logging.DEBUG, "info": logging.INFO, "warning": logging.WARNING,
-          "error": logging.ERROR}
+LEVELS = {
+    "debug": logging.DEBUG,
+    "info": logging.INFO,
+    "warning": logging.WARNING,
+    "error": logging.ERROR,
+}
 
 
 def read_options(data_dir: Path) -> dict[str, object]:
@@ -42,12 +46,21 @@ def main() -> None:
     allowed = os.environ.get("DNSBENCH_ALLOWED_CLIENTS", "127.0.0.1,::1").split(",")
     logging.getLogger("dnsbench").info(
         "DNSBench %s listening on %s:%d, data in %s, allowed clients: %s",
-        __version__, host, port, data_dir, ", ".join(allowed),
+        __version__,
+        host,
+        port,
+        data_dir,
+        ", ".join(allowed),
     )
     app = create_app(data_dir, allowed_clients=allowed)
     uvicorn.run(
-        app, host=host, port=port, proxy_headers=False, server_header=False,
-        access_log=level <= logging.DEBUG, log_level=logging.getLevelName(level).lower(),
+        app,
+        host=host,
+        port=port,
+        proxy_headers=False,
+        server_header=False,
+        access_log=level <= logging.DEBUG,
+        log_level=logging.getLevelName(level).lower(),
         timeout_graceful_shutdown=10,
     )
 

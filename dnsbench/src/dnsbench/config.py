@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .domains import REGIONS, DomainError, normalize_name
+from .domains import DomainError, normalize_name
 from .endpoints import MAX_NAME_LEN, EndpointError, endpoint_from_dict
 from .plan import MAX_SERVERS, PROFILES
 
@@ -36,12 +36,24 @@ def _zone(v: str | None) -> str | None:
         raise ValueError(f"invalid test zone: {exc}") from exc
 
 
+QType = Literal["A", "AAAA"]
+Region = Literal["dk", "nordic", "global"]
+
+
+def _default_qtypes() -> list[QType]:
+    return ["A"]
+
+
+def _default_regions() -> list[Region]:
+    return ["dk", "nordic", "global"]
+
+
 class Settings(_Strict):
     endpoints: list[dict[str, Any]] = Field(default_factory=list, max_length=MAX_ENDPOINTS)
     profile: Literal["quick", "standard", "extended"] = "standard"
-    qtypes: list[Literal["A", "AAAA"]] = Field(default_factory=lambda: ["A"])
+    qtypes: list[QType] = Field(default_factory=_default_qtypes)
     transport: Literal["udp", "tcp"] = "udp"
-    regions: list[Literal["dk", "nordic", "global"]] = Field(default_factory=lambda: list(REGIONS))
+    regions: list[Region] = Field(default_factory=_default_regions)
     use_builtin: bool = True
     use_custom: bool = False
     custom_domains: Annotated[str, Field(max_length=MAX_CUSTOM_TEXT)] = ""
@@ -51,16 +63,18 @@ class Settings(_Strict):
 
     @field_validator("qtypes")
     @classmethod
-    def _qtypes(cls, v: list[str]) -> list[str]:
-        out = [t for t in ("A", "AAAA") if t in v]
+    def _qtypes(cls, v: list[QType]) -> list[QType]:
+        order: tuple[QType, ...] = ("A", "AAAA")
+        out = [t for t in order if t in v]
         if not out:
             raise ValueError("choose A, AAAA or both")
         return out
 
     @field_validator("regions")
     @classmethod
-    def _regions(cls, v: list[str]) -> list[str]:
-        return [r for r in REGIONS if r in v]
+    def _regions(cls, v: list[Region]) -> list[Region]:
+        order: tuple[Region, ...] = ("dk", "nordic", "global")
+        return [r for r in order if r in v]
 
     @field_validator("negative_zone")
     @classmethod
@@ -82,8 +96,14 @@ class Settings(_Strict):
                 raise ValueError(f"duplicate endpoint {ep.display}")
             seen.add(ep.key)
             out.append(
-                {"id": ep.id, "name": ep.name, "ip": ep.ip, "port": ep.port,
-                 "enabled": ep.enabled, "preset": ep.preset}
+                {
+                    "id": ep.id,
+                    "name": ep.name,
+                    "ip": ep.ip,
+                    "port": ep.port,
+                    "enabled": ep.enabled,
+                    "preset": ep.preset,
+                }
             )
         return out
 

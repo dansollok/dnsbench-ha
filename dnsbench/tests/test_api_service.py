@@ -1,5 +1,6 @@
 """API, service, persistence and export against local DNS fixtures."""
 
+import contextlib
 import csv
 import io
 import json
@@ -10,7 +11,7 @@ import time
 import pytest
 
 from dnsbench.devtools.fakedns import Behavior, FakeDNSServer, FakeDNSThread
-from dnsbench.storage import MIGRATIONS, Store, StorageError, migrate, schema_version
+from dnsbench.storage import MIGRATIONS, StorageError, Store, migrate, schema_version
 from tests.helpers import ep, make_client, put_settings, wait_done
 
 
@@ -37,9 +38,10 @@ def client(tmp_path):
 
 def test_forbidden_client(tmp_path):
     _, c = make_client(tmp_path, ip="10.1.2.3")
-    r = c.get("/api/status")
-    assert r.status_code == 403
-    assert c.get("/").status_code == 403
+    with c:
+        r = c.get("/api/status")
+        assert r.status_code == 403
+        assert c.get("/").status_code == 403
 
 
 def test_csrf_and_content_type(client):
@@ -76,8 +78,12 @@ def test_settings_validation(client):
     assert r.status_code == 422
     r = c.put("/api/settings", json={"qtypes": []})
     assert r.status_code == 422
-    s = put_settings(c, endpoints=[{"name": "<b>Router</b>", "ip": "fd00::53", "port": 5353}],
-                     qtypes=["AAAA", "A"], retention=5)
+    s = put_settings(
+        c,
+        endpoints=[{"name": "<b>Router</b>", "ip": "fd00::53", "port": 5353}],
+        qtypes=["AAAA", "A"],
+        retention=5,
+    )
     e = s["endpoints"][0]
     assert e["display"] == "[fd00::53]:5353" and e["scope"] == "private"
     assert e["name"] == "<b>Router</b>"  # stored as text; the UI never renders it as HTML
@@ -138,9 +144,13 @@ def test_pool_too_small_and_explicit_smaller(client, fakes):
 
 def test_consent_for_custom_names_on_public_resolvers(client, fakes):
     _, c = client
-    put_settings(c, endpoints=[ep("A", fakes.servers[0]), {"name": "CF", "ip": "1.1.1.1"}],
-                 use_builtin=False, use_custom=True,
-                 custom_domains="\n".join(f"h{i}.example.org" for i in range(60)))
+    put_settings(
+        c,
+        endpoints=[ep("A", fakes.servers[0]), {"name": "CF", "ip": "1.1.1.1"}],
+        use_builtin=False,
+        use_custom=True,
+        custom_domains="\n".join(f"h{i}.example.org" for i in range(60)),
+    )
     r = c.post("/api/preview", json={})
     assert r.status_code == 200 and r.json()["problem"]["code"] == "consent_required"
     assert c.post("/api/runs", json={}).json()["detail"]["code"] == "consent_required"
@@ -167,7 +177,7 @@ def _run(c, **req):
 
 
 def test_full_run_ranks_fastest_and_persists(client, fakes):
-    app, c = client
+    _app, c = client
     a, b, _ = fakes.servers
     fakes.call(lambda: None)
     put_settings(c, endpoints=[ep("Fast", a), ep("Slow", b)], qtypes=["A", "AAAA"])
@@ -230,17 +240,19 @@ def test_stop_during_timeout_keeps_partial_results(client, fakes):
     assert 0 < det["run"]["done"] < det["run"]["planned"]
     assert det["recommendation"]["winner"] is None
     assert c.post("/api/stop", headers={"Content-Type": "application/json"}).json() == {
-        "id": None, "status": "idle"}
+        "id": None,
+        "status": "idle",
+    }
 
 
 def test_restart_marks_interrupted_and_shutdown(tmp_path, fakes):
-    app, c = make_client(tmp_path)
+    _app, c = make_client(tmp_path)
     with c:
         put_settings(c, endpoints=[ep("Dead", fakes.servers[2])])
         run_id = _run(c)
         time.sleep(0.2)
     # Leaving the client runs the lifespan shutdown: the run becomes interrupted.
-    app2, c2 = make_client(tmp_path)
+    _app2, c2 = make_client(tmp_path)
     with c2:
         det = c2.get(f"/api/runs/{run_id}").json()
         assert det["run"]["status"] == "interrupted"
@@ -295,18 +307,27 @@ def test_delete_active_run_refused(client, fakes):
 def test_exports_match_raw_data(client, fakes):
     _, c = client
     fast = fakes.servers[0]
-    put_settings(c, endpoints=[ep("=HYPERLINK(\"x\")", fast)],
-                 use_custom=True, custom_domains="secret.home.arpa\n",
-                 negative_enabled=True, negative_zone="nx.example.net")
+    put_settings(
+        c,
+        endpoints=[ep('=HYPERLINK("x")', fast)],
+        use_custom=True,
+        custom_domains="secret.home.arpa\n",
+        negative_enabled=True,
+        negative_zone="nx.example.net",
+    )
     run_id = _run(c, profile="quick")
     wait_done(c)
     raw = json.loads(c.get(f"/api/runs/{run_id}/export?format=json").content)
     det = c.get(f"/api/runs/{run_id}").json()
     assert raw["format"] == "dnsbench-export" and "latency_ms" in raw["units"]
     assert len(raw["results"]) == det["run"]["done"] == 30
-    with sqlite3.connect(c.app.state.service.store.path) as db:
-        lat = [r[0] for r in db.execute(
-            "SELECT latency_ms FROM results WHERE run_id=? ORDER BY seq", (run_id,))]
+    with contextlib.closing(sqlite3.connect(c.app.state.service.store.path)) as db:
+        lat = [
+            r[0]
+            for r in db.execute(
+                "SELECT latency_ms FROM results WHERE run_id=? ORDER BY seq", (run_id,)
+            )
+        ]
     assert [r["latency_ms"] for r in raw["results"]] == lat
     resp = c.get(f"/api/runs/{run_id}/export?format=csv")
     assert resp.headers["content-type"].startswith("text/csv")
@@ -329,8 +350,12 @@ def test_negative_series_and_wildcard_flag(client):
     ok = FakeDNSServer(negative_zone="nx.example.net")
     wild = FakeDNSServer(negative_zone="nx.example.net", wildcard=True)
     with FakeDNSThread([ok, wild]):
-        put_settings(c, endpoints=[ep("OK", ok), ep("Wild", wild)], negative_enabled=True,
-                     negative_zone="nx.example.net")
+        put_settings(
+            c,
+            endpoints=[ep("OK", ok), ep("Wild", wild)],
+            negative_enabled=True,
+            negative_zone="nx.example.net",
+        )
         run_id = _run(c, profile="quick")
         wait_done(c)
     det = c.get(f"/api/runs/{run_id}").json()
@@ -348,8 +373,9 @@ def test_fairness_lossy_fast_server_never_wins(client):
     stable = FakeDNSServer(default=Behavior(delay_ms=20))
     stable2 = FakeDNSServer(default=Behavior(delay_ms=24))
     with FakeDNSThread([lossy, stable, stable2]):
-        put_settings(c, endpoints=[ep("Lossy", lossy), ep("Stable", stable),
-                                   ep("Stable2", stable2)])
+        put_settings(
+            c, endpoints=[ep("Lossy", lossy), ep("Stable", stable), ep("Stable2", stable2)]
+        )
         run_id = _run(c)
         wait_done(c, timeout=120)
     det = c.get(f"/api/runs/{run_id}").json()
@@ -371,7 +397,8 @@ def test_migration_from_v1_and_guards(tmp_path):
     conn.execute(
         "INSERT INTO runs (id, created_utc, status, profile, seed, algorithm_version, "
         "workload_hash, config_json, planned) VALUES ('r', 'now', 'completed', 'quick', 1, 1, "
-        "'h', '{}', 0)")
+        "'h', '{}', 0)"
+    )
 
     def m2(c):
         c.execute("ALTER TABLE runs ADD COLUMN note TEXT")
@@ -401,11 +428,25 @@ def test_store_basics(tmp_path):
     assert s.load_settings() is None
     s.save_settings({"a": 1})
     assert s.load_settings() == {"a": 1}
-    s.create_run("r1", profile="quick", seed=1, algorithm_version=1, workload_hash="h",
-                 config={"endpoints": []}, planned=1)
+    s.create_run(
+        "r1",
+        profile="quick",
+        seed=1,
+        algorithm_version=1,
+        workload_hash="h",
+        config={"endpoints": []},
+        planned=1,
+    )
     with pytest.raises(StorageError, match="active"):
-        s.create_run("r2", profile="quick", seed=1, algorithm_version=1, workload_hash="h",
-                     config={}, planned=1)
+        s.create_run(
+            "r2",
+            profile="quick",
+            seed=1,
+            algorithm_version=1,
+            workload_hash="h",
+            config={},
+            planned=1,
+        )
     with pytest.raises(ValueError):
         s.set_status("r1", "bogus")
     assert s.set_status_if("r1", "running", ("queued",))

@@ -18,8 +18,15 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
-HOP = {"connection", "keep-alive", "transfer-encoding", "content-length", "content-encoding",
-       "host", "upgrade"}
+HOP = {
+    "connection",
+    "keep-alive",
+    "transfer-encoding",
+    "content-length",
+    "content-encoding",
+    "host",
+    "upgrade",
+}
 
 
 def free_port() -> int:
@@ -40,11 +47,16 @@ def make_proxy(backend: str, token: str) -> Starlette:
             return RedirectResponse(prefix + "/")
         if not path.startswith(prefix + "/"):
             return Response("not found", 404)
-        sub = path[len(prefix):]
+        sub = path[len(prefix) :]
         headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP}
         headers["X-Ingress-Path"] = prefix
-        upstream = await client.request(request.method, sub, params=request.query_params,
-                                        headers=headers, content=await request.body())
+        upstream = await client.request(
+            request.method,
+            sub,
+            params=request.query_params,
+            headers=headers,
+            content=await request.body(),
+        )
         out = {k: v for k, v in upstream.headers.items() if k.lower() not in HOP}
         return Response(upstream.content, upstream.status_code, headers=out)
 
@@ -54,8 +66,9 @@ def make_proxy(backend: str, token: str) -> Starlette:
 
 class ServerThread:
     def __init__(self, app: object, port: int) -> None:
-        self.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port,
-                                                    log_level="warning", lifespan="on"))
+        self.server = uvicorn.Server(
+            uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on")
+        )
         self.thread = threading.Thread(target=self.server.run, daemon=True)
         self.port = port
 

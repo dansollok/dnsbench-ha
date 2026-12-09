@@ -5,8 +5,9 @@ from starlette.testclient import TestClient
 from dnsbench.api import create_app
 from dnsbench.plan import Limits
 
-FAST = Limits(per_server_rate=200, global_rate=1000, global_concurrency=8, timeout_s=0.3,
-              repeat_pause_s=0.02)
+FAST = Limits(
+    per_server_rate=200, global_rate=1000, global_concurrency=8, timeout_s=0.3, repeat_pause_s=0.02
+)
 
 
 def make_client(tmp_path, ip="127.0.0.1", limits=FAST):

@@ -1,0 +1,5 @@
+*
+!requirements.lock
+!src/
+src/**/__pycache__
+src/**/*.pyc

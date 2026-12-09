@@ -14,6 +14,7 @@ opened for every lookup.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import ipaddress
 import socket
 import struct
@@ -87,7 +88,7 @@ def _check_header(data: bytes, qid: int) -> int:
         raise _Invalid("wrong id")
     if not flags & dns.flags.QR:
         raise _Invalid("not a response")
-    return flags
+    return int(flags)
 
 
 def _parse(data: bytes, query: dns.message.Message) -> dns.message.Message:
@@ -134,7 +135,7 @@ def extract_answer(
             return [], None, flags
         if "cname" not in flags:
             flags.append("cname")
-        name = cname[0].target  # type: ignore[attr-defined]
+        name = cname[0].target
         if name in seen:
             flags.append("cname_loop")
             return [], None, flags
@@ -207,10 +208,8 @@ async def _tcp_exchange(
         return data, time.perf_counter_ns()
     finally:
         writer.close()
-        try:
+        with contextlib.suppress(TimeoutError, OSError):
             await asyncio.wait_for(writer.wait_closed(), 0.2)
-        except (TimeoutError, OSError):
-            pass
 
 
 async def _do_tcp(
@@ -258,7 +257,7 @@ async def lookup(
     qname: str,
     rdtype: str,
     *,
-    timeout: float = DEFAULT_TIMEOUT_S,
+    timeout: float = DEFAULT_TIMEOUT_S,  # noqa: ASYNC109 - one shared deadline for UDP+TCP
     transport: str = "udp",
 ) -> WireResult:
     """Perform one logical lookup and return a validated result.

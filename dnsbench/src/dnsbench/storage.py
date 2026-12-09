@@ -48,11 +48,58 @@ Migration = Callable[[sqlite3.Connection], None]
 
 
 _V1 = (
-    "CREATE TABLE settings ( id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL, updated_utc TEXT NOT NULL )",
-    "CREATE TABLE runs ( id TEXT PRIMARY KEY, created_utc TEXT NOT NULL, started_utc TEXT, finished_utc TEXT, status TEXT NOT NULL, profile TEXT NOT NULL, seed INTEGER NOT NULL, algorithm_version INTEGER NOT NULL, workload_hash TEXT NOT NULL, replay_of TEXT, config_json TEXT NOT NULL, planned INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, error TEXT, summary_json TEXT )",
+    """CREATE TABLE settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        json TEXT NOT NULL,
+        updated_utc TEXT NOT NULL
+    )""",
+    """CREATE TABLE runs (
+        id TEXT PRIMARY KEY,
+        created_utc TEXT NOT NULL,
+        started_utc TEXT,
+        finished_utc TEXT,
+        status TEXT NOT NULL,
+        profile TEXT NOT NULL,
+        seed INTEGER NOT NULL,
+        algorithm_version INTEGER NOT NULL,
+        workload_hash TEXT NOT NULL,
+        replay_of TEXT,
+        config_json TEXT NOT NULL,
+        planned INTEGER NOT NULL,
+        done INTEGER NOT NULL DEFAULT 0,
+        error TEXT,
+        summary_json TEXT
+    )""",
     "CREATE INDEX runs_created ON runs (created_utc)",
-    "CREATE TRIGGER runs_config_immutable BEFORE UPDATE OF config_json, seed, workload_hash ON runs BEGIN SELECT RAISE(ABORT, 'run configuration is immutable'); END",
-    "CREATE TABLE results ( run_id TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE, seq INTEGER NOT NULL, server INTEGER NOT NULL, name_index INTEGER NOT NULL, qname TEXT NOT NULL, qtype TEXT NOT NULL, series TEXT NOT NULL, pair INTEGER, started_utc TEXT NOT NULL, latency_ms REAL, elapsed_ms REAL NOT NULL, status TEXT NOT NULL, rcode INTEGER, ttl INTEGER, record_count INTEGER NOT NULL, transport TEXT NOT NULL, fallback INTEGER NOT NULL, packets_sent INTEGER NOT NULL, invalid_packets INTEGER NOT NULL, gap_ms REAL, flags TEXT NOT NULL, detail TEXT, answers TEXT NOT NULL, PRIMARY KEY (run_id, seq) )",
+    """CREATE TRIGGER runs_config_immutable
+        BEFORE UPDATE OF config_json, seed, workload_hash ON runs
+        BEGIN SELECT RAISE(ABORT, 'run configuration is immutable'); END""",
+    """CREATE TABLE results (
+        run_id TEXT NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+        seq INTEGER NOT NULL,
+        server INTEGER NOT NULL,
+        name_index INTEGER NOT NULL,
+        qname TEXT NOT NULL,
+        qtype TEXT NOT NULL,
+        series TEXT NOT NULL,
+        pair INTEGER,
+        started_utc TEXT NOT NULL,
+        latency_ms REAL,
+        elapsed_ms REAL NOT NULL,
+        status TEXT NOT NULL,
+        rcode INTEGER,
+        ttl INTEGER,
+        record_count INTEGER NOT NULL,
+        transport TEXT NOT NULL,
+        fallback INTEGER NOT NULL,
+        packets_sent INTEGER NOT NULL,
+        invalid_packets INTEGER NOT NULL,
+        gap_ms REAL,
+        flags TEXT NOT NULL,
+        detail TEXT,
+        answers TEXT NOT NULL,
+        PRIMARY KEY (run_id, seq)
+    )""",
 )
 
 
@@ -173,7 +220,7 @@ class Store:
     ) -> None:
         def fn(c: sqlite3.Connection) -> None:
             active = c.execute(
-                f"SELECT id FROM runs WHERE status IN ({','.join('?' * len(ACTIVE_STATUSES))})",
+                f"SELECT id FROM runs WHERE status IN ({','.join('?' * len(ACTIVE_STATUSES))})",  # noqa: S608
                 ACTIVE_STATUSES,
             ).fetchone()
             if active:
@@ -248,8 +295,8 @@ class Store:
             q = ",".join("?" * len(ACTIVE_STATUSES))
             ids = [
                 r[0]
-                for r in c.execute(f"SELECT id FROM runs WHERE status IN ({q})", ACTIVE_STATUSES)
-            ]  # noqa: S608
+                for r in c.execute(f"SELECT id FROM runs WHERE status IN ({q})", ACTIVE_STATUSES)  # noqa: S608
+            ]
             c.execute(
                 f"UPDATE runs SET status = 'interrupted', finished_utc = ?, "  # noqa: S608
                 f"error = COALESCE(error, 'app stopped during the run') "
@@ -328,8 +375,8 @@ class Store:
         q = ",".join("?" * len(ACTIVE_STATUSES))
         with self._lock:
             row = self._conn.execute(
-                f"SELECT * FROM runs WHERE status IN ({q}) LIMIT 1",
-                ACTIVE_STATUSES,  # noqa: S608
+                f"SELECT * FROM runs WHERE status IN ({q}) LIMIT 1",  # noqa: S608
+                ACTIVE_STATUSES,
             ).fetchone()
         return None if row is None else self._run_row(row)
 

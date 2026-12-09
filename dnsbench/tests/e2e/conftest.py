@@ -32,8 +32,9 @@ def stack(tmp_path, fixtures):
     app = create_app(tmp_path, allowed_clients=["127.0.0.1"], limits=E2E_LIMITS)
     app_port, proxy_port = free_port(), free_port()
     token = secrets.token_hex(16)
-    with ServerThread(app, app_port), ServerThread(
-        make_proxy(f"http://127.0.0.1:{app_port}", token), proxy_port
+    with (
+        ServerThread(app, app_port),
+        ServerThread(make_proxy(f"http://127.0.0.1:{app_port}", token), proxy_port),
     ):
         yield {
             "url": f"http://127.0.0.1:{proxy_port}/api/hassio_ingress/{token}/",
@@ -58,15 +59,21 @@ def new_page(browser, request):
     pages = []
 
     def make(width=1280, height=900, scheme="light"):
-        ctx = browser.new_context(viewport={"width": width, "height": height},
-                                  color_scheme=scheme, accept_downloads=True)
+        ctx = browser.new_context(
+            viewport={"width": width, "height": height}, color_scheme=scheme, accept_downloads=True
+        )
         page = ctx.new_page()
         page.console_errors = []
-        page.on("console", lambda m: page.console_errors.append(m.text)
-                if m.type in ("error", "warning") else None)
+        page.on(
+            "console",
+            lambda m: (
+                page.console_errors.append(m.text) if m.type in ("error", "warning") else None
+            ),
+        )
         page.on("pageerror", lambda e: page.console_errors.append(str(e)))
-        page.on("dialog", lambda d: (page.console_errors.append(f"dialog: {d.message}"),
-                                     d.dismiss()))
+        page.on(
+            "dialog", lambda d: (page.console_errors.append(f"dialog: {d.message}"), d.dismiss())
+        )
         pages.append(page)
         return page
 
@@ -75,8 +82,9 @@ def new_page(browser, request):
     for i, page in enumerate(pages):
         if failed:
             ARTIFACTS.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(ARTIFACTS / f"fail-{request.node.name}-{i}.png"),
-                            full_page=True)
+            page.screenshot(
+                path=str(ARTIFACTS / f"fail-{request.node.name}-{i}.png"), full_page=True
+            )
         page.context.close()
 
 

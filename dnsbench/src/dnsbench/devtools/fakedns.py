@@ -13,8 +13,9 @@ import asyncio
 import contextlib
 import signal
 import struct
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field, replace
+from typing import Any
 
 import dns.flags
 import dns.message
@@ -122,8 +123,8 @@ class FakeDNSServer:
     async def __aexit__(self, *exc: object) -> None:
         await self.stop()
 
-    def _spawn(self, coro: object) -> None:
-        task: asyncio.Task[None] = asyncio.ensure_future(coro)  # type: ignore[arg-type]
+    def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
+        task: asyncio.Task[None] = asyncio.ensure_future(coro)
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
@@ -178,7 +179,9 @@ class FakeDNSServer:
             name = q.name
             for i in range(b.cname_depth):
                 target = dns.name.from_text(f"c{i}.cdn.test.")
-                resp.answer.append(dns.rrset.from_text(name, b.ttl, "IN", "CNAME", target.to_text()))
+                resp.answer.append(
+                    dns.rrset.from_text(name, b.ttl, "IN", "CNAME", target.to_text())
+                )
                 name = target
             if qtype in ("A", "AAAA"):
                 if mode == "sinkhole":

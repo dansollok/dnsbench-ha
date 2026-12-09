@@ -47,7 +47,7 @@ from .plan import (
     new_seed,
 )
 from .scheduler import Dispatcher, estimate_seconds
-from .storage import ACTIVE_STATUSES, Store, StorageError
+from .storage import ACTIVE_STATUSES, StorageError, Store
 from .wire import lookup
 
 log = logging.getLogger("dnsbench")
@@ -134,7 +134,9 @@ class BenchmarkService:
         self._active: ActiveRun | None = None
         self.interrupted_on_start = store.mark_interrupted()
         if self.interrupted_on_start:
-            log.warning("marked %d unfinished run(s) as interrupted", len(self.interrupted_on_start))
+            log.warning(
+                "marked %d unfinished run(s) as interrupted", len(self.interrupted_on_start)
+            )
 
     # Settings -----------------------------------------------------------
     def settings(self) -> Settings:
@@ -152,21 +154,24 @@ class BenchmarkService:
         return s
 
     # Preparation --------------------------------------------------------
-    def prepare(
-        self, req: RunRequest, *, replay_of: dict[str, Any] | None = None
-    ) -> Prepared:
+    def prepare(self, req: RunRequest, *, replay_of: dict[str, Any] | None = None) -> Prepared:
         warnings: list[str] = []
         if replay_of is not None:
             cfg0 = replay_of["config"]
             eps = cfg0["endpoints"]
             plan = build_plan(
-                seed=cfg0["seed"], pool=[], name_count=0, qtypes=cfg0["qtypes"],
-                server_count=len(eps), negative_zone=cfg0.get("negative_zone"),
+                seed=cfg0["seed"],
+                pool=[],
+                name_count=0,
+                qtypes=cfg0["qtypes"],
+                server_count=len(eps),
+                negative_zone=cfg0.get("negative_zone"),
                 fixed_names=cfg0["names"],
             )
             config = dict(cfg0)
-            config.update(replay_of=replay_of["id"], app_version=__version__,
-                          limits=self.limits.as_dict())
+            config.update(
+                replay_of=replay_of["id"], app_version=__version__, limits=self.limits.as_dict()
+            )
             warnings.append(
                 "Replay uses the same names, order and seed. Caches and network conditions "
                 "may have changed since the original run."
@@ -188,8 +193,15 @@ class BenchmarkService:
         if len(chosen) > MAX_SERVERS:
             raise ServiceError(f"At most {MAX_SERVERS} servers per run.", "too_many_servers")
         eps = [
-            {"id": e.id, "name": e.name, "ip": e.ip, "port": e.port, "preset": e.preset,
-             "scope": classify(e.ip), "display": e.display}
+            {
+                "id": e.id,
+                "name": e.name,
+                "ip": e.ip,
+                "port": e.port,
+                "preset": e.preset,
+                "scope": classify(e.ip),
+                "display": e.display,
+            }
             for e in chosen
         ]
         custom = parse_custom(s.custom_domains).domains if s.use_custom else []
@@ -202,7 +214,9 @@ class BenchmarkService:
                 raise ServiceError(
                     f"The {profile} profile needs {size} names but only {len(pool)} are "
                     "available. Run a smaller test or add names.",
-                    "pool_too_small", available=len(pool), requested=size,
+                    "pool_too_small",
+                    available=len(pool),
+                    requested=size,
                 )
             size = len(pool)
         custom_names = {d.name for d in custom}
@@ -221,8 +235,12 @@ class BenchmarkService:
         seed = req.seed if req.seed is not None else new_seed()
         try:
             plan = build_plan(
-                seed=seed, pool=[d.name for d in pool], name_count=size, qtypes=s.qtypes,
-                server_count=len(eps), negative_zone=zone,
+                seed=seed,
+                pool=[d.name for d in pool],
+                name_count=size,
+                qtypes=s.qtypes,
+                server_count=len(eps),
+                negative_zone=zone,
             )
         except PlanError as exc:
             raise ServiceError(str(exc), "plan") from exc
@@ -291,8 +309,13 @@ class BenchmarkService:
             "lookups": p.plan.lookup_count,
             "estimate_s": round(p.estimate_s, 1),
             "destinations": [
-                {"name": e["name"], "address": e["display"], "scope": e["scope"],
-                 "preset": e["preset"], "source": source_address(e["ip"], e["port"])}
+                {
+                    "name": e["name"],
+                    "address": e["display"],
+                    "scope": e["scope"],
+                    "preset": e["preset"],
+                    "source": source_address(e["ip"], e["port"]),
+                }
                 for e in p.endpoints
             ],
             "custom_names_in_sample": n_custom,
@@ -322,21 +345,33 @@ class BenchmarkService:
         run_id = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
         try:
             self.store.create_run(
-                run_id, profile=p.config["profile"], seed=p.plan.seed,
-                algorithm_version=ALGORITHM_VERSION, workload_hash=p.plan.workload_hash(),
-                config=p.config, planned=p.plan.lookup_count, replay_of=p.config.get("replay_of"),
+                run_id,
+                profile=p.config["profile"],
+                seed=p.plan.seed,
+                algorithm_version=ALGORITHM_VERSION,
+                workload_hash=p.plan.workload_hash(),
+                config=p.config,
+                planned=p.plan.lookup_count,
+                replay_of=p.config.get("replay_of"),
             )
         except StorageError as exc:
             raise Conflict(str(exc), "active") from exc
         ar = ActiveRun(run_id, p, planned_counts(p.config))
-        ar.thread = threading.Thread(target=self._thread_main, args=(ar,), name=f"run-{run_id}",
-                                     daemon=True)
+        ar.thread = threading.Thread(
+            target=self._thread_main, args=(ar,), name=f"run-{run_id}", daemon=True
+        )
         self._active = ar
         ar.thread.start()
-        log.info("run %s started: %d lookups, %d servers", run_id, p.plan.lookup_count,
-                 len(p.endpoints))
-        return {"id": run_id, "status": "queued", "lookups": p.plan.lookup_count,
-                "estimate_s": round(p.estimate_s, 1), "warnings": p.warnings}
+        log.info(
+            "run %s started: %d lookups, %d servers", run_id, p.plan.lookup_count, len(p.endpoints)
+        )
+        return {
+            "id": run_id,
+            "status": "queued",
+            "lookups": p.plan.lookup_count,
+            "estimate_s": round(p.estimate_s, 1),
+            "warnings": p.warnings,
+        }
 
     def _thread_main(self, ar: ActiveRun) -> None:
         final = "failed"
@@ -384,21 +419,36 @@ class BenchmarkService:
             if it.depends_on is not None:
                 fin = d.first_finished_at(it.depends_on)
                 gap_ms = None if fin is None else (start_rel - fin) * 1000
-            started_utc = datetime.now(UTC).isoformat(timespec="milliseconds").replace(
-                "+00:00", "Z")
-            res = await lookup(ep["ip"], int(ep["port"]), it.qname, it.qtype,
-                               timeout=timeout, transport=transport)
+            started_utc = (
+                datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            )
+            res = await lookup(
+                ep["ip"], int(ep["port"]), it.qname, it.qtype, timeout=timeout, transport=transport
+            )
             d.complete(it, now())
             row = {
-                "seq": it.seq, "server": it.server, "name_index": it.name_index,
-                "qname": it.qname, "qtype": it.qtype, "series": it.series, "pair": it.pair,
-                "started_utc": started_utc, "latency_ms": res.latency_ms,
-                "elapsed_ms": res.elapsed_ms, "status": res.status, "rcode": res.rcode,
-                "ttl": res.ttl, "record_count": res.record_count, "transport": res.transport,
-                "fallback": res.fallback, "packets_sent": res.packets_sent,
-                "invalid_packets": res.invalid_packets, "gap_ms": gap_ms,
+                "seq": it.seq,
+                "server": it.server,
+                "name_index": it.name_index,
+                "qname": it.qname,
+                "qtype": it.qtype,
+                "series": it.series,
+                "pair": it.pair,
+                "started_utc": started_utc,
+                "latency_ms": res.latency_ms,
+                "elapsed_ms": res.elapsed_ms,
+                "status": res.status,
+                "rcode": res.rcode,
+                "ttl": res.ttl,
+                "record_count": res.record_count,
+                "transport": res.transport,
+                "fallback": res.fallback,
+                "packets_sent": res.packets_sent,
+                "invalid_packets": res.invalid_packets,
+                "gap_ms": gap_ms,
                 "flags": res.flags + series_flags(it.series, res.status),
-                "detail": res.detail, "answers": res.answers,
+                "detail": res.detail,
+                "answers": res.answers,
                 "success": is_success(it.series, res.status),
             }
             with ar.lock:
@@ -432,8 +482,7 @@ class BenchmarkService:
                     flush()
                     last_flush = time.monotonic()
                 w = d.next_wakeup(t)
-                wait = FLUSH_INTERVAL_S if w is None else min(max(w - now(), 0.0),
-                                                              FLUSH_INTERVAL_S)
+                wait = FLUSH_INTERVAL_S if w is None else min(max(w - now(), 0.0), FLUSH_INTERVAL_S)
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(ar.wake.wait(), wait)
                 ar.wake.clear()
@@ -457,8 +506,13 @@ class BenchmarkService:
             results = list(ar.results)
         summary = None
         try:
-            rec = recommend(results, cfg["endpoints"], cfg["qtypes"],
-                            completed=final == "completed", profile=cfg["profile"])
+            rec = recommend(
+                results,
+                cfg["endpoints"],
+                cfg["qtypes"],
+                completed=final == "completed",
+                profile=cfg["profile"],
+            )
             winner = rec["winner"]
             summary = {
                 "winner": winner,
@@ -472,8 +526,9 @@ class BenchmarkService:
             error = "run failed"
         if final == "interrupted":
             error = error or "app stopped during the run"
-        self.store.set_status(ar.id, final, error=error, summary=summary,
-                              done=self.store.count_results(ar.id))
+        self.store.set_status(
+            ar.id, final, error=error, summary=summary, done=self.store.count_results(ar.id)
+        )
         ar.status = final
         removed = self.store.prune(self.settings().retention)
         if removed:
@@ -544,14 +599,19 @@ class BenchmarkService:
         return {
             "active": True,
             "run": {
-                "id": ar.id, "status": ar.status, "profile": p.config["profile"],
-                "qtypes": p.config["qtypes"], "negative_zone": p.config["negative_zone"],
+                "id": ar.id,
+                "status": ar.status,
+                "profile": p.config["profile"],
+                "qtypes": p.config["qtypes"],
+                "negative_zone": p.config["negative_zone"],
                 "replay_of": p.config.get("replay_of"),
             },
             "progress": {
-                "done": done, "planned": planned,
+                "done": done,
+                "planned": planned,
                 "pct": 100.0 * done / planned if planned else 100.0,
-                "elapsed_s": round(elapsed, 1), "remaining_s": round(remaining, 1),
+                "elapsed_s": round(elapsed, 1),
+                "remaining_s": round(remaining, 1),
             },
             "endpoints": p.endpoints,
             "stats": stats,
@@ -576,15 +636,25 @@ class BenchmarkService:
         pairs = cache_pairs(results)
         completed = run["status"] == "completed"
         recs = {
-            t: recommend(results, servers, cfg["qtypes"], completed=completed,
-                         profile=cfg["profile"], qtype=t)
+            t: recommend(
+                results,
+                servers,
+                cfg["qtypes"],
+                completed=completed,
+                profile=cfg["profile"],
+                qtype=t,
+            )
             for t in cfg["qtypes"]
         }
         default_t = "A" if "A" in cfg["qtypes"] else cfg["qtypes"][0]
-        concl = conclusions(recs[default_t], stats, pairs, servers,
-                            negative_enabled=bool(cfg.get("negative_zone")))
-        progress_pct = 100.0 if run["status"] == "completed" else (
-            100.0 * len(results) / run["planned"] if run["planned"] else 100.0)
+        concl = conclusions(
+            recs[default_t], stats, pairs, servers, negative_enabled=bool(cfg.get("negative_zone"))
+        )
+        progress_pct = (
+            100.0
+            if run["status"] == "completed"
+            else (100.0 * len(results) / run["planned"] if run["planned"] else 100.0)
+        )
         return {
             "run": {k: v for k, v in run.items() if k != "config"},
             "config": {k: v for k, v in cfg.items() if k != "names"},
@@ -624,7 +694,8 @@ class BenchmarkService:
                 key = format_address(eps[st["server"]]["ip"], eps[st["server"]]["port"])
                 e = out.setdefault(key, {"name": eps[st["server"]]["name"]})
                 e[f"{st['series']}_{st['qtype']}"] = {
-                    "median_ms": st["median_ms"], "p95_ms": st["p95_ms"],
+                    "median_ms": st["median_ms"],
+                    "p95_ms": st["p95_ms"],
                     "success_pct": st["success_pct"],
                 }
             return out
@@ -632,8 +703,14 @@ class BenchmarkService:
         ma, mb = medians(da), medians(db)
         rows = []
         for key in list(dict.fromkeys([*ma, *mb])):
-            rows.append({"address": key, "name": (ma.get(key) or mb.get(key) or {}).get("name"),
-                         "a": ma.get(key), "b": mb.get(key)})
+            rows.append(
+                {
+                    "address": key,
+                    "name": (ma.get(key) or mb.get(key) or {}).get("name"),
+                    "a": ma.get(key),
+                    "b": mb.get(key),
+                }
+            )
         return {
             "a": {k: v for k, v in ra.items() if k != "config"},
             "b": {k: v for k, v in rb.items() if k != "config"},
@@ -651,8 +728,9 @@ def all_failed(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ok: dict[tuple[int, str, str], int] = defaultdict(int)
     for r in results:
         ok[(r["server"], r["series"], r["qtype"])] += is_success(r["series"], r["status"])
-    return [{"server": k[0], "series": k[1], "qtype": k[2]}
-            for k, v in sorted(ok.items()) if v == 0]
+    return [
+        {"server": k[0], "series": k[1], "qtype": k[2]} for k, v in sorted(ok.items()) if v == 0
+    ]
 
 
 def domain_errors(results: list[dict[str, Any]], n_servers: int) -> list[dict[str, Any]]:
@@ -665,13 +743,23 @@ def domain_errors(results: list[dict[str, Any]], n_servers: int) -> list[dict[st
     by: dict[tuple[str, str, str], dict[int, str]] = defaultdict(dict)
     for r in results:
         by[(r["qname"], r["series"], r["qtype"])][r["server"]] = r["status"]
-    out = []
+    out: list[dict[str, Any]] = []
     for (qname, series, qtype), st in sorted(by.items()):
-        fails = {s: v for s, v in st.items()
-                 if not is_success(series, v) and (s, series, qtype) not in dead}
+        fails = {
+            s: v
+            for s, v in st.items()
+            if not is_success(series, v) and (s, series, qtype) not in dead
+        }
         if fails:
-            out.append({"qname": qname, "series": series, "qtype": qtype,
-                        "failed": len(fails), "statuses": {str(k): v for k, v in st.items()}})
+            out.append(
+                {
+                    "qname": qname,
+                    "series": series,
+                    "qtype": qtype,
+                    "failed": len(fails),
+                    "statuses": {str(k): v for k, v in st.items()},
+                }
+            )
     out.sort(key=lambda e: (-e["failed"], e["qname"]))
     return out[:500]
 

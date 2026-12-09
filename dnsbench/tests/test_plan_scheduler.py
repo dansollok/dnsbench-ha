@@ -1,5 +1,6 @@
 """Planning and scheduling on a virtual clock."""
 
+import itertools
 from collections import Counter, defaultdict
 
 import pytest
@@ -18,8 +19,14 @@ POOL = [f"name{i}.example" for i in range(300)]
 
 
 def plan(seed=1, n=50, types=("A",), servers=4, zone=None):
-    return build_plan(seed=seed, pool=POOL, name_count=n, qtypes=list(types),
-                      server_count=servers, negative_zone=zone)
+    return build_plan(
+        seed=seed,
+        pool=POOL,
+        name_count=n,
+        qtypes=list(types),
+        server_count=servers,
+        negative_zone=zone,
+    )
 
 
 def test_same_seed_reproduces_plan():
@@ -65,7 +72,12 @@ def test_repeat_depends_on_its_first():
         if it.series == "repeat":
             f = by_seq[it.depends_on]
             assert (f.series, f.server, f.qname, f.qtype, f.pair) == (
-                "first", it.server, it.qname, it.qtype, it.pair)
+                "first",
+                it.server,
+                it.qname,
+                it.qtype,
+                it.pair,
+            )
 
 
 def test_negative_labels_unique_per_name_and_type_same_for_servers():
@@ -80,19 +92,21 @@ def test_negative_labels_unique_per_name_and_type_same_for_servers():
 
 def test_replay_with_fixed_names():
     p = plan(seed=9)
-    r = build_plan(seed=9, pool=[], name_count=0, qtypes=["A"], server_count=4,
-                   fixed_names=p.names)
+    r = build_plan(seed=9, pool=[], name_count=0, qtypes=["A"], server_count=4, fixed_names=p.names)
     assert r.items == p.items
 
 
-@pytest.mark.parametrize("kwargs, msg", [
-    ({"servers": 0}, "at least one"),
-    ({"servers": 17}, "at most 16"),
-    ({"n": 0}, "at least 1"),
-    ({"n": 301}, "only 300"),
-    ({"types": ()}, "A and/or AAAA"),
-    ({"types": ("MX",)}, "A and/or AAAA"),
-])
+@pytest.mark.parametrize(
+    "kwargs, msg",
+    [
+        ({"servers": 0}, "at least one"),
+        ({"servers": 17}, "at most 16"),
+        ({"n": 0}, "at least 1"),
+        ({"n": 301}, "only 300"),
+        ({"types": ()}, "A and/or AAAA"),
+        ({"types": ("MX",)}, "A and/or AAAA"),
+    ],
+)
 def test_plan_validation(kwargs, msg):
     with pytest.raises(PlanError, match=msg):
         plan(**kwargs)
@@ -102,25 +116,32 @@ def test_lookup_limit():
     big = [f"n{i}.example" for i in range(700)]
     assert count_lookups(700, 2, 16, True) > MAX_LOOKUPS
     with pytest.raises(PlanError, match="exceeds"):
-        build_plan(seed=1, pool=big, name_count=700, qtypes=["A", "AAAA"], server_count=16,
-                   negative_zone="nx.example.org")
+        build_plan(
+            seed=1,
+            pool=big,
+            name_count=700,
+            qtypes=["A", "AAAA"],
+            server_count=16,
+            negative_zone="nx.example.org",
+        )
 
 
 def _check_limits(events, limits: Limits):
     eps = 1e-9
     starts = sorted(e.start for e in events)
-    for a, b in zip(starts, starts[1:]):
+    for a, b in itertools.pairwise(starts):
         assert b - a >= 1 / limits.global_rate - eps
     per = defaultdict(list)
     for e in events:
         per[e.item.server].append(e)
     for evs in per.values():
         evs.sort(key=lambda e: e.start)
-        for a, b in zip(evs, evs[1:]):
+        for a, b in itertools.pairwise(evs):
             assert b.start >= a.end - eps, "one active lookup per server"
             assert b.start - a.start >= 1 / limits.per_server_rate - eps
-    points = sorted([(e.start, 1) for e in events] + [(e.end, -1) for e in events],
-                    key=lambda x: (x[0], x[1]))
+    points = sorted(
+        [(e.start, 1) for e in events] + [(e.end, -1) for e in events], key=lambda x: (x[0], x[1])
+    )
     active = peak = 0
     for _, d in points:
         active += d
@@ -141,7 +162,8 @@ def test_standard_example_400_lookups_virtual_clock():
     # Per-server rate 2/s bounds a server's 100 lookups to >= 49.5 s.
     assert 49.5 <= max(e.end for e in events) < 75
     assert estimate_seconds(p.items, 4, DEFAULT_LIMITS) == pytest.approx(
-        max(e.end for e in simulate(p.items, 4, DEFAULT_LIMITS, lambda it: 0.04)))
+        max(e.end for e in simulate(p.items, 4, DEFAULT_LIMITS, lambda it: 0.04))
+    )
 
 
 def test_global_limits_with_many_servers():
