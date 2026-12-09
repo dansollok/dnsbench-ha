@@ -258,3 +258,58 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+class FakeDNSThread:
+    """Run fake servers on their own event loop in a background thread."""
+
+    def __init__(self, servers: list[FakeDNSServer]) -> None:
+        import threading
+
+        self.servers = servers
+        self.loop = asyncio.new_event_loop()
+        self._ready = threading.Event()
+        self._thread = threading.Thread(target=self._main, name="fakedns", daemon=True)
+
+    def _main(self) -> None:
+        asyncio.set_event_loop(self.loop)
+
+        async def boot() -> None:
+            for s in self.servers:
+                await s.start()
+
+        self.loop.run_until_complete(boot())
+        self._ready.set()
+        self.loop.run_forever()
+
+    def __enter__(self) -> FakeDNSThread:
+        self._thread.start()
+        if not self._ready.wait(10):
+            raise RuntimeError("fake DNS servers did not start")
+        return self
+
+    def call(self, fn: Callable[[], None]) -> None:
+        """Run ``fn`` on the servers' loop (e.g. to change behaviour)."""
+        import concurrent.futures
+
+        fut: concurrent.futures.Future[None] = concurrent.futures.Future()
+
+        def run() -> None:
+            try:
+                fn()
+                fut.set_result(None)
+            except Exception as exc:  # pragma: no cover
+                fut.set_exception(exc)
+
+        self.loop.call_soon_threadsafe(run)
+        fut.result(5)
+
+    def __exit__(self, *exc: object) -> None:
+        async def down() -> None:
+            for s in self.servers:
+                await s.stop()
+
+        asyncio.run_coroutine_threadsafe(down(), self.loop).result(10)
+        self.loop.call_soon_threadsafe(self.loop.stop)
+        self._thread.join(10)
+        self.loop.close()
