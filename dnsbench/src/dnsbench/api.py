@@ -210,7 +210,14 @@ def create_app(
 
     @app.post("/api/preview")
     def preview(body: RunRequest) -> dict[str, Any]:
-        return service.preview(body)
+        """A check, not an action: blockers come back as ``problem`` with HTTP 200."""
+        try:
+            return {"ok": True, **service.preview(body)}
+        except ServiceError as exc:
+            if exc.status_code != 400:
+                raise
+            return {"ok": False, "problem": {"code": exc.code, "message": exc.message,
+                                             **exc.extra}}
 
     @app.post("/api/runs", status_code=201)
     def start(body: RunRequest) -> dict[str, Any]:

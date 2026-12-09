@@ -337,11 +337,19 @@ def conclusions(
             out.append(f"{names[e['server']]} was not ranked: {why}.")
     for p in pairs:
         if p["qtype"] == rec["qtype"] and p["complete_pairs"]:
-            out.append(
-                f"{names[p['server']]}: Repeat was {_fmt(p['median_gain_ms'])} faster than "
-                f"First (median of {p['complete_pairs']} complete pairs). This suggests "
-                "caching but does not prove a cache hit."
-            )
+            gain = p["median_gain_ms"] or 0.0
+            who = names[p["server"]]
+            basis = f"median of {p['complete_pairs']} complete pairs"
+            if abs(gain) < 0.5:
+                out.append(f"{who}: Repeat was about as fast as First ({basis}, difference "
+                           f"{gain:+.2f} ms), so no clear cache effect.")
+            elif gain > 0:
+                out.append(
+                    f"{who}: Repeat was {_fmt(gain)} faster than First ({basis}). This suggests "
+                    "caching but does not prove a cache hit."
+                )
+            else:
+                out.append(f"{who}: Repeat was {_fmt(-gain)} slower than First ({basis}).")
     for st in stats:
         if st["possible_block"]:
             out.append(
@@ -363,4 +371,37 @@ def conclusions(
             "Negative lookups (blue) were off. They need a test zone you control, so DNSBench "
             "never invents names under other people's domains."
         )
+    return out
+
+
+HIST_BINS = 12
+
+
+def histograms(results: Iterable[Result], series: str = "first") -> list[dict[str, Any]]:
+    """Latency histograms of successful lookups, one shared axis per query type.
+
+    The upper edge is 1.25 x the largest per-endpoint p95 (at least 1 ms); slower
+    values are counted in the last bin and flagged as overflow.
+    """
+    per: dict[tuple[int, str], list[float]] = defaultdict(list)
+    for r in results:
+        if r["series"] == series and is_success(series, r["status"]) and r["latency_ms"] is not None:
+            per[(r["server"], r["qtype"])].append(float(r["latency_ms"]))
+    upper: dict[str, float] = {}
+    for (_, qt), vals in per.items():
+        p = summarize(vals).p95 or 0.0
+        upper[qt] = max(upper.get(qt, 1.0), p * 1.25)
+    out = []
+    for (server, qt), vals in sorted(per.items()):
+        top = upper[qt]
+        counts = [0] * HIST_BINS
+        overflow = 0
+        for v in vals:
+            k = int(v / top * HIST_BINS)
+            if k >= HIST_BINS:
+                overflow += 1 if v > top else 0
+                k = HIST_BINS - 1
+            counts[k] += 1
+        out.append({"server": server, "qtype": qt, "series": series, "upper_ms": top,
+                    "counts": counts, "overflow": overflow, "total": len(vals)})
     return out

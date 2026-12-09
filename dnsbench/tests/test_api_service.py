@@ -127,8 +127,10 @@ def test_pool_too_small_and_explicit_smaller(client, fakes):
     _, c = client
     put_settings(c, endpoints=[ep("A", fakes.servers[0])], regions=["nordic"])
     r = c.post("/api/preview", json={"profile": "extended"})
-    assert r.status_code == 400
-    d = r.json()["detail"]
+    assert r.status_code == 200 and r.json()["ok"] is False
+    d = r.json()["problem"]
+    r = c.post("/api/runs", json={"profile": "extended"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "pool_too_small"
     assert d["code"] == "pool_too_small" and d["requested"] == 150 and d["available"] < 150
     r = c.post("/api/preview", json={"profile": "extended", "accept_smaller": True})
     assert r.status_code == 200 and r.json()["name_count"] == d["available"]
@@ -140,7 +142,8 @@ def test_consent_for_custom_names_on_public_resolvers(client, fakes):
                  use_builtin=False, use_custom=True,
                  custom_domains="\n".join(f"h{i}.example.org" for i in range(60)))
     r = c.post("/api/preview", json={})
-    assert r.status_code == 400 and r.json()["detail"]["code"] == "consent_required"
+    assert r.status_code == 200 and r.json()["problem"]["code"] == "consent_required"
+    assert c.post("/api/runs", json={}).json()["detail"]["code"] == "consent_required"
     r = c.post("/api/preview", json={"consent_custom_public": True})
     assert r.status_code == 200
     assert any("external resolver" not in w for w in r.json()["warnings"])
@@ -149,9 +152,9 @@ def test_consent_for_custom_names_on_public_resolvers(client, fakes):
 def test_no_servers_and_negative_needs_zone(client, fakes):
     _, c = client
     r = c.post("/api/preview", json={})
-    assert r.json()["detail"]["code"] == "no_servers"
+    assert r.json()["problem"]["code"] == "no_servers"
     put_settings(c, endpoints=[ep("A", fakes.servers[0])], negative_enabled=True)
-    assert c.post("/api/preview", json={}).json()["detail"]["code"] == "no_zone"
+    assert c.post("/api/preview", json={}).json()["problem"]["code"] == "no_zone"
 
 
 # ---------------------------------------------------------------- runs

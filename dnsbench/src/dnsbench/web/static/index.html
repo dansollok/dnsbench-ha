@@ -1,1 +1,122 @@
-<!doctype html><html><head><meta name="csrf" content="__CSRF_TOKEN__"></head><body>placeholder __VERSION__</body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="__CSRF_TOKEN__">
+<meta name="color-scheme" content="light dark">
+<title>DNSBench</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/app.css?v=__VERSION__">
+<script src="static/app.js?v=__VERSION__" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8 3.5-2.1-.7-.5-1.3 1-2-1.5-1.5-2 1-1.3-.5L12.9 4h-1.8l-.7 2.1-1.3.5-2-1-1.5 1.5 1 2-.5 1.3L4 11.1v1.8l2.1.7.5 1.3-1 2 1.5 1.5 2-1 1.3.5.7 2.1h1.8l.7-2.1 1.3-.5 2 1 1.5-1.5-1-2 .5-1.3 2.1-.7z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 32 32"><rect class="l-bg" x="1" y="1" width="30" height="30" rx="8"/><rect class="l-first" x="7" y="9" width="18" height="3" rx="1.5"/><rect class="l-repeat" x="7" y="14.5" width="8" height="3" rx="1.5"/><rect class="l-negative" x="7" y="20" width="13" height="3" rx="1.5"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <div>
+      <h1>DNSBench</h1>
+      <p class="from" id="measured-from">Measuring from the Home Assistant host</p>
+    </div>
+  </div>
+  <button type="button" class="icon-btn" id="theme-btn" aria-label="Theme: automatic">
+    <svg aria-hidden="true"><use href="#i-auto"/></svg>
+  </button>
+</header>
+
+<section class="controls" aria-label="Benchmark controls">
+  <div class="control-row">
+    <button type="button" class="btn primary" id="run-btn"><svg aria-hidden="true"><use href="#i-play"/></svg>Run</button>
+    <button type="button" class="btn danger" id="stop-btn" disabled><svg aria-hidden="true"><use href="#i-stop"/></svg>Stop</button>
+    <label class="inline">Profile
+      <select id="profile">
+        <option value="quick">Quick · 10 names</option>
+        <option value="standard">Standard · 50 names</option>
+        <option value="extended">Extended · 150 names</option>
+      </select>
+    </label>
+    <button type="button" class="btn ghost" id="setup-btn"><svg aria-hidden="true"><use href="#i-gear"/></svg>Servers &amp; domains</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress" id="progress" role="progressbar" aria-label="Benchmark progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progress-fill"></div></div>
+    <p class="progress-text" id="progress-text" aria-live="polite">Ready.</p>
+  </div>
+</section>
+
+<nav class="tabs" role="tablist" aria-label="Views">
+  <button type="button" role="tab" id="tab-bench" aria-controls="panel-bench" aria-selected="true">Benchmark</button>
+  <button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1">Details</button>
+  <button type="button" role="tab" id="tab-concl" aria-controls="panel-concl" aria-selected="false" tabindex="-1">Conclusions</button>
+  <button type="button" role="tab" id="tab-history" aria-controls="panel-history" aria-selected="false" tabindex="-1">History</button>
+  <button type="button" role="tab" id="tab-setup" aria-controls="panel-setup" aria-selected="false" tabindex="-1">Setup</button>
+</nav>
+
+<main id="main">
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <section id="panel-bench" role="tabpanel" aria-labelledby="tab-bench" tabindex="0">
+    <div class="run-title" id="run-title"></div>
+    <div class="view-opts">
+      <div class="legend" aria-label="Series">
+        <span class="key first">First lookup</span>
+        <span class="key repeat">Repeat</span>
+        <span class="key negative">Negative</span>
+      </div>
+      <div class="opts">
+        <label class="inline">Value <select id="metric">
+          <option value="median">Median</option><option value="p95">p95</option><option value="mean">Mean</option>
+        </select></label>
+        <label class="inline">Scale <select id="scale">
+          <option value="auto">Auto</option><option value="25">0–25 ms</option><option value="50">0–50 ms</option>
+          <option value="100">0–100 ms</option><option value="250">0–250 ms</option><option value="500">0–500 ms</option>
+        </select></label>
+        <label class="inline" id="qtype-wrap" hidden>Type <select id="qtype"></select></label>
+      </div>
+    </div>
+    <p class="hint">Shorter bars are faster. All bars share one linear axis that starts at 0 ms.</p>
+    <div id="bench"></div>
+  </section>
+
+  <section id="panel-details" role="tabpanel" aria-labelledby="tab-details" tabindex="0" hidden>
+    <div id="details"></div>
+  </section>
+
+  <section id="panel-concl" role="tabpanel" aria-labelledby="tab-concl" tabindex="0" hidden>
+    <div id="concl"></div>
+  </section>
+
+  <section id="panel-history" role="tabpanel" aria-labelledby="tab-history" tabindex="0" hidden>
+    <div id="history"></div>
+  </section>
+
+  <section id="panel-setup" role="tabpanel" aria-labelledby="tab-setup" tabindex="0" hidden>
+    <div id="setup"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>DNSBench __VERSION__</span>
+  <span>Results reflect this Home Assistant host's network path. No telemetry.</span>
+</footer>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <form method="dialog" class="dialog-body" id="dialog-form">
+    <h2 id="dialog-title"></h2>
+    <div id="dialog-content"></div>
+    <div class="dialog-actions" id="dialog-actions"></div>
+  </form>
+</dialog>
+</body>
+</html>

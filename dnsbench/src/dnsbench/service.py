@@ -22,7 +22,15 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import __version__
-from .analysis import cache_pairs, conclusions, is_success, recommend, series_flags, series_stats
+from .analysis import (
+    cache_pairs,
+    conclusions,
+    histograms,
+    is_success,
+    recommend,
+    series_flags,
+    series_stats,
+)
 from .config import RunRequest, Settings
 from .domains import parse_custom, select_pool
 from .endpoints import PRESET_IPS, classify, endpoint_from_dict, format_address
@@ -588,6 +596,8 @@ class BenchmarkService:
             "recommendations": recs,
             "conclusions": concl,
             "domain_errors": domain_errors(results, len(servers)),
+            "domain_errors_all_failed": all_failed(results),
+            "histograms": histograms(results),
             "transport_summary": transport_summary(results),
         }
 
@@ -636,14 +646,29 @@ class BenchmarkService:
             return self._active is not None and self._active.status in ACTIVE_STATUSES
 
 
+def all_failed(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """(server, series, qtype) groups in which every lookup failed."""
+    ok: dict[tuple[int, str, str], int] = defaultdict(int)
+    for r in results:
+        ok[(r["server"], r["series"], r["qtype"])] += is_success(r["series"], r["status"])
+    return [{"server": k[0], "series": k[1], "qtype": k[2]}
+            for k, v in sorted(ok.items()) if v == 0]
+
+
 def domain_errors(results: list[dict[str, Any]], n_servers: int) -> list[dict[str, Any]]:
-    """Names where at least one endpoint failed, with each endpoint's status."""
+    """Names where at least one endpoint failed, with each endpoint's status.
+
+    Endpoints that failed every lookup of a series are left out (they say
+    nothing about individual names) and reported by :func:`all_failed`.
+    """
+    dead = {(d["server"], d["series"], d["qtype"]) for d in all_failed(results)}
     by: dict[tuple[str, str, str], dict[int, str]] = defaultdict(dict)
     for r in results:
         by[(r["qname"], r["series"], r["qtype"])][r["server"]] = r["status"]
     out = []
     for (qname, series, qtype), st in sorted(by.items()):
-        fails = {s: v for s, v in st.items() if not is_success(series, v)}
+        fails = {s: v for s, v in st.items()
+                 if not is_success(series, v) and (s, series, qtype) not in dead}
         if fails:
             out.append({"qname": qname, "series": series, "qtype": qtype,
                         "failed": len(fails), "statuses": {str(k): v for k, v in st.items()}})
