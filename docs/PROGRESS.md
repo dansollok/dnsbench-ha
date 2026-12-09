@@ -11,9 +11,9 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 - [x] M1 Vertical slice: two local DNS fixtures, real packets, median, web page, order swaps
 - [x] M2 Measurement protocol (servers, domains, series, scheduling, wire, stats, ranking)
 - [x] M3 API, history, persistence, export
-- [ ] M4 UI
-- [ ] M5 HA packaging, Makefile, CI, container tests
-- [ ] M6 Review, docs, screenshots, report
+- [x] M4 UI (benchmark, details, conclusions, history, setup) + Playwright e2e
+- [x] M5 HA packaging, Makefile, CI, container tests, docs, screenshots
+- [x] M6 Review, clean-checkout verify (owner-side items below remain)
 
 ## Decisions
 
@@ -29,6 +29,11 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 - CSRF: per-process token in the page + `X-DNSBench-CSRF` header, JSON only,
   `Sec-Fetch-Site` check; client IP allowlist (172.30.32.2 in HA).
 - No licence file added: MIT proposed to owner (docs/distribution.md).
+- Replay re-asks consent when custom names go to public resolvers.
+- Anonymised export masks non-preset names, addresses and ports, own names,
+  test zone, answers and error details.
+- aarch64 is not built locally (registering QEMU binfmt would change the shared
+  host kernel); wheels are verified with `make wheels-check`, CI builds it.
 
 ## Test log
 
@@ -36,8 +41,17 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 
 - 2026-12-09 `cd dnsbench && uv run pytest -q` → 83 passed (wire, plan/scheduler
   virtual clock, stats/ranking, API/service/storage/export with local fixtures).
+- 2026-12-09 clean clone of `feat/v0.1.0` (6b7229e), `make setup && make verify`
+  → exit 0: ruff/mypy strict/JS check clean; lock fresh; 15/15 wheels for
+  aarch64 and x86_64; 132 unit+integration passed; coverage 93 % total,
+  engine+stats 97 % (gate 90 %); HA config 7 passed; e2e 8 passed;
+  container 2 passed (amd64 image).
+- Not run: public smoke (opt-in), aarch64 image run, real Home Assistant.
+- Resource check: Extended 2700 lookups 3.4 s, peak RSS 57 MiB, no fd/thread
+  leaks after 5 stops; container 41.5 MiB after Standard. Dispatcher CPU for a
+  16-server × 150-name × A+AAAA × 3-series plan (14 400 lookups): 0.35 s.
 
 ## Next action
 
-M4: build the UI in dnsbench/src/dnsbench/web/static (index.html, app.js, app.css),
-then Playwright tests through an ingress-like proxy.
+Waiting for the owner: licence choice, approval to push/merge, HA lab test
+(docs/ha-lab.md). Nothing else is open.
