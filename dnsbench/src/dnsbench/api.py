@@ -110,7 +110,7 @@ def create_app(
             return JSONResponse({"detail": {"code": "forbidden", "message": "Forbidden"}}, 403)
         if request.method in WRITE_METHODS:
             sent = request.headers.get("x-dnsbench-csrf", "")
-            if not hmac.compare_digest(sent, csrf_token):
+            if not hmac.compare_digest(sent.encode("utf-8", "replace"), csrf_token.encode()):
                 return JSONResponse(
                     {
                         "detail": {

@@ -47,6 +47,7 @@ def anonymize(
         ep["name"] = f"Endpoint {i}"
         ep["ip"] = f"{ep['scope']}-endpoint-{i}"
         ep["display"] = ep["ip"]
+        ep["port"] = 53  # a non-standard port can identify a private setup
         ep["id"] = f"endpoint-{i}"
     custom = set(cfg.get("custom_names") or [])
     mapping = {n: f"custom-name-{k}.invalid" for k, n in enumerate(sorted(custom), start=1)}

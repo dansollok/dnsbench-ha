@@ -49,6 +49,8 @@ def test_csrf_and_content_type(client):
     _, c = client
     r = c.post("/api/stop", headers={"X-DNSBench-CSRF": "nope"})
     assert r.status_code == 403 and r.json()["detail"]["code"] == "csrf"
+    r = c.post("/api/stop", headers={"X-DNSBench-CSRF": "\u00e6\u00f8\u00e5".encode("latin-1")})
+    assert r.status_code == 403
     r = c.post("/api/stop", headers={"Sec-Fetch-Site": "cross-site"})
     assert r.status_code == 403
     r = c.post("/api/preview", content="x", headers={"Content-Type": "text/plain"})
@@ -369,7 +371,11 @@ def test_exports_match_raw_data(client, fakes):
     assert float(rows[0]["latency_ms"]) == pytest.approx(lat[0])
     anon = json.loads(c.get(f"/api/runs/{run_id}/export?format=json&anonymized=true").content)
     blob = json.dumps(anon)
-    assert fast.host not in json.dumps(anon["config"]["endpoints"])
+    assert fast.host not in blob
+    assert all(e["port"] == 53 for e in anon["config"]["endpoints"])
+    anon_csv = c.get(f"/api/runs/{run_id}/export?format=csv&anonymized=true").text
+    assert fast.host not in anon_csv and "HYPERLINK" not in anon_csv
+    assert "nx.example.net" not in anon_csv
     assert "nx.example.net" not in blob and "HYPERLINK" not in blob
     if "secret.home.arpa" in det["names"]:
         assert "secret.home.arpa" not in blob
