@@ -17,6 +17,11 @@ with fixed delays on 127.0.0.1), not real measurements.*
 
 ## Install
 
+[![Add the DNSBench app repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fdansollok%2Fdnsbench-ha)
+
+The button opens your own Home Assistant and asks to add this repository;
+then continue with step 3. Or add it by hand:
+
 1. In Home Assistant open **Settings → Apps → Install app**.
 2. Open the menu **⋮ → Repositories**, add
    `https://github.com/dansollok/dnsbench-ha` and close the dialog.
@@ -25,8 +30,9 @@ with fixed delays on 127.0.0.1), not real measurements.*
    minutes on small devices.
 4. Press **Start**, enable **Show in sidebar** if you like, then **Open Web UI**.
 
-DNSBench is not listed in the Home Assistant Marketplace: the Marketplace does
-not handle apps. See [docs/distribution.md](docs/distribution.md).
+DNSBench is not listed in the Home Assistant Marketplace, and adding it there
+by GitHub link does not work: the Marketplace does not install apps. Use the
+button or the steps above. See [docs/distribution.md](docs/distribution.md).
 
 ## What it measures
 
