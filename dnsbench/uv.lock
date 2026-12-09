@@ -139,6 +139,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dnspython" },
     { name = "fastapi" },
+    { name = "idna" },
     { name = "uvicorn" },
 ]
 
@@ -159,6 +160,7 @@ dev = [
 requires-dist = [
     { name = "dnspython", specifier = ">=2.7" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "idna", specifier = ">=3.7" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
 
