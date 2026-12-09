@@ -16,6 +16,7 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import logging
+import os
 import re
 import secrets
 import socket
@@ -32,13 +33,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import __version__
-from .config import DomainCheck, EndpointImport, RunRequest, Settings
+from .analysis import is_success
+from .config import DomainCheck, EndpointImport, ReplayRequest, RunRequest, Settings
 from .domains import REGIONS, builtin_domains, parse_custom
 from .endpoints import endpoint_from_dict, parse_import, presets_as_dicts
 from .export import anonymize, to_csv, to_json
 from .plan import MAX_LOOKUPS, MAX_SERVERS, PROFILES, Limits
 from .service import BenchmarkService, ServiceError
-from .storage import Store
+from .storage import StorageError, Store
 
 log = logging.getLogger("dnsbench")
 
@@ -171,7 +173,7 @@ def create_app(
         lim = service.limits
         return {
             "version": __version__,
-            "hostname": socket.gethostname(),
+            "hostname": os.environ.get("DNSBENCH_DISPLAY_HOSTNAME") or socket.gethostname(),
             "presets": presets_as_dicts(),
             "profiles": PROFILES,
             "regions": counts,
@@ -265,13 +267,12 @@ def create_app(
         return service.stop(_check_run_id(run_id))
 
     @app.post("/api/runs/{run_id}/replay", status_code=201)
-    def replay(run_id: str) -> dict[str, Any]:
-        return service.replay(_check_run_id(run_id))
+    def replay(run_id: str, body: ReplayRequest | None = None) -> dict[str, Any]:
+        consent = body.consent_custom_public if body else False
+        return service.replay(_check_run_id(run_id), consent_custom_public=consent)
 
     @app.delete("/api/runs/{run_id}")
     def delete(run_id: str) -> dict[str, Any]:
-        from .storage import StorageError
-
         try:
             ok = service.store.delete_run(_check_run_id(run_id))
         except StorageError as exc:
@@ -289,8 +290,6 @@ def create_app(
         _check_run_id(run_id)
         det = service.details(run_id)
         results = service.store.results(run_id)
-        from .analysis import is_success
-
         for r in results:
             r["success"] = is_success(r["series"], r["status"])
         if anonymized:

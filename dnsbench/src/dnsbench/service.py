@@ -176,6 +176,11 @@ class BenchmarkService:
                 "Replay uses the same names, order and seed. Caches and network conditions "
                 "may have changed since the original run."
             )
+            if cfg0.get("negative_zone"):
+                warnings.append(
+                    "Negative lookups reuse the same labels, so resolvers may now answer them "
+                    "from their negative cache."
+                )
             warnings.extend(self._endpoint_warnings(eps))
             est = estimate_seconds(plan.items, len(eps), self.limits)
             return Prepared(plan, config, eps, warnings, est)
@@ -331,13 +336,23 @@ class BenchmarkService:
             prepared = self.prepare(req)
             return self._launch(prepared)
 
-    def replay(self, run_id: str) -> dict[str, Any]:
+    def replay(self, run_id: str, *, consent_custom_public: bool = False) -> dict[str, Any]:
         with self._lock:
             if self._active is not None:
                 raise Conflict("A run is already active.", "active", run_id=self._active.id)
             orig = self.store.get_run(run_id)
             if orig is None:
                 raise NotFound("Run not found.", "not_found")
+            cfg = orig["config"]
+            public = [e for e in cfg["endpoints"] if e.get("scope") == "public"]
+            if cfg.get("custom_names") and public and not consent_custom_public:
+                raise ServiceError(
+                    "This replay sends your own domain names to public resolvers again: "
+                    + ", ".join(e["name"] for e in public)
+                    + ". Confirm this explicitly to continue.",
+                    "consent_required",
+                    endpoints=[e["display"] for e in public],
+                )
             prepared = self.prepare(RunRequest(), replay_of=orig)
             return self._launch(prepared)
 

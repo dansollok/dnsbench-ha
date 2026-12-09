@@ -121,6 +121,10 @@ class RunRequest(_Strict):
     seed: Annotated[int, Field(ge=0, lt=2**53)] | None = None  # tests / reproducibility
 
 
+class ReplayRequest(_Strict):
+    consent_custom_public: bool = False
+
+
 class EndpointImport(_Strict):
     text: Annotated[str, Field(max_length=100_000)]
 

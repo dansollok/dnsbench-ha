@@ -628,14 +628,20 @@
       h("thead", {}, h("tr", {}, ["", "Started", "Profile", "Status", "Lookups", "Winner", "Actions"].map((c, n) => h("th", { class: n === 4 ? null : "l", scope: "col", text: c })))), tbody)));
     root.append(h("div", { id: "compare" }));
   }
-  async function replayRun(id) {
-    if (!(await confirmDialog("Replay run", "Run the same names in the same order with the same seed? Caches and network conditions may have changed since then.", "Replay"))) return;
+  async function replayRun(id, consent) {
+    if (!consent && !(await confirmDialog("Replay run", "Run the same names in the same order with the same seed? Caches and network conditions may have changed since then.", "Replay"))) return;
     try {
-      const r = await api("POST", `api/runs/${encodeURIComponent(id)}/replay`);
+      const r = await api("POST", `api/runs/${encodeURIComponent(id)}/replay`, { consent_custom_public: !!consent });
       markStarted(r.id);
       toast("Replay started.");
       showTab("bench"); poll();
-    } catch (e) { toast(e.message, true); }
+    } catch (e) {
+      if (e.code === "consent_required" && !consent) {
+        if (await consentDialog(e)) return replayRun(id, true);
+        return;
+      }
+      toast(e.message, true);
+    }
   }
   async function deleteRun(id) {
     if (!(await confirmDialog("Delete run", `Delete run ${id} and all its raw results? This cannot be undone.`, "Delete", "danger"))) return;
@@ -832,6 +838,15 @@
   }
 
   // ---------------------------------------------------------------- run flow
+  async function consentDialog(e) {
+    const box = h("input", { type: "checkbox", id: "consent" });
+    return (await dialog({
+      title: "Send your own names to public resolvers?",
+      content: [h("p", { text: e.message }), h("ul", { class: "dest" }, (e.detail.endpoints || []).map((x) => h("li", { class: "mono", text: x }))),
+        h("label", { class: "check" }, box, " I understand and want to send my own names to these resolvers.")],
+      actions: [{ label: "Cancel", value: false }, { label: "Continue", value: true, kind: "primary", validate: () => { if (!box.checked) { toast("Tick the box to confirm.", true); return false; } return true; } }],
+    })) === true;
+  }
   function markStarted(id) {
     pollSeq++; // ignore any status request that was already in flight
     // Show the running state at once instead of waiting for the next poll.
@@ -847,14 +862,7 @@
       if (!p.ok) throw new ApiError(400, p.problem);
     } catch (e) {
       if (e.code === "consent_required") {
-        const box = h("input", { type: "checkbox", id: "consent" });
-        const ok = await dialog({
-          title: "Send your own names to public resolvers?",
-          content: [h("p", { text: e.message }), h("ul", { class: "dest" }, (e.detail.endpoints || []).map((x) => h("li", { class: "mono", text: x }))),
-            h("label", { class: "check" }, box, " I understand and want to send my own names to these resolvers.")],
-          actions: [{ label: "Cancel", value: false }, { label: "Continue", value: true, kind: "primary", validate: () => { if (!box.checked) { toast("Tick the box to confirm.", true); return false; } return true; } }],
-        });
-        if (ok) return startFlow({ ...opts, consent_custom_public: true });
+        if (await consentDialog(e)) return startFlow({ ...opts, consent_custom_public: true });
         return;
       }
       if (e.code === "pool_too_small") {

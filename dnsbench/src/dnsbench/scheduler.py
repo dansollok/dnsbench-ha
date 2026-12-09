@@ -23,6 +23,7 @@ Rules (all enforced here, whatever the transport):
 from __future__ import annotations
 
 import heapq
+from collections import deque
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
@@ -33,11 +34,12 @@ class Dispatcher:
     def __init__(self, items: Iterable[PlannedLookup], server_count: int, limits: Limits) -> None:
         self.limits = limits
         self._pending: list[list[PlannedLookup]] = [[] for _ in range(server_count)]
-        self._ordered: list[PlannedLookup] = []  # pending First/Negative, plan order
+        # Pending First/Negative lookups per server, in plan order.
+        self._ordered: list[deque[PlannedLookup]] = [deque() for _ in range(server_count)]
         for it in sorted(items, key=lambda x: x.seq):
             self._pending[it.server].append(it)
             if it.depends_on is None:
-                self._ordered.append(it)
+                self._ordered[it.server].append(it)
         self._busy = [0] * server_count
         self._server_next = [0.0] * server_count
         self._global_next = 0.0
@@ -57,11 +59,14 @@ class Dispatcher:
         return sum(len(p) for p in self._pending)
 
     def _order_blocked(self, item: PlannedLookup) -> bool:
-        """True if an earlier ordered lookup on an idle server has not started yet."""
-        for it in self._ordered:
-            if it.seq >= item.seq:
-                return False
-            if self._busy[it.server] < self.limits.per_server_concurrency:
+        """True if an earlier ordered lookup on an idle server has not started yet.
+
+        An idle server's earliest pending ordered lookup is the head of its
+        queue, so comparing queue heads is enough (O(servers)).
+        """
+        conc = self.limits.per_server_concurrency
+        for s, q in enumerate(self._ordered):
+            if q and q[0].seq < item.seq and self._busy[s] < conc:
                 return True
         return False
 
@@ -92,7 +97,11 @@ class Dispatcher:
     def start(self, it: PlannedLookup, now: float) -> None:
         self._pending[it.server].remove(it)
         if it.depends_on is None:
-            self._ordered.remove(it)
+            q = self._ordered[it.server]
+            if q and q[0] is it:
+                q.popleft()
+            else:  # pragma: no cover - ordered lookups always start from the head
+                q.remove(it)
         self._busy[it.server] += 1
         self.active += 1
         self.started += 1
@@ -137,7 +146,7 @@ class Dispatcher:
     def drop_pending(self) -> int:
         n = self.remaining
         self._pending = [[] for _ in self._pending]
-        self._ordered = []
+        self._ordered = [deque() for _ in self._ordered]
         return n
 
 

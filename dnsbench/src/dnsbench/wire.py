@@ -190,9 +190,7 @@ def _finish(
     return res
 
 
-async def _tcp_exchange(
-    ip: str, port: int, wire: bytes, query: dns.message.Message, deadline: int
-) -> tuple[bytes, int]:
+async def _tcp_exchange(ip: str, port: int, wire: bytes, deadline: int) -> tuple[bytes, int]:
     def remaining() -> float:
         return (deadline - time.perf_counter_ns()) / 1e9
 
@@ -225,7 +223,7 @@ async def _do_tcp(
 ) -> WireResult:
     res.packets_sent += 1
     try:
-        data, t1 = await _tcp_exchange(ip, port, wire, query, deadline)
+        data, t1 = await _tcp_exchange(ip, port, wire, deadline)
     except (TimeoutError, asyncio.IncompleteReadError) as exc:
         if isinstance(exc, asyncio.IncompleteReadError):
             res.status = "network_error"

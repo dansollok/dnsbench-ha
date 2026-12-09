@@ -10,6 +10,7 @@ import time
 
 import pytest
 
+from dnsbench.config import RunRequest
 from dnsbench.devtools.fakedns import Behavior, FakeDNSServer, FakeDNSThread
 from dnsbench.storage import MIGRATIONS, StorageError, Store, migrate, schema_version
 from tests.helpers import ep, make_client, put_settings, wait_done
@@ -157,6 +158,36 @@ def test_consent_for_custom_names_on_public_resolvers(client, fakes):
     r = c.post("/api/preview", json={"consent_custom_public": True})
     assert r.status_code == 200
     assert any("external resolver" not in w for w in r.json()["warnings"])
+
+
+def test_replay_with_custom_names_needs_consent_again(client, fakes):
+    _, c = client
+    put_settings(
+        c,
+        endpoints=[ep("A", fakes.servers[0]), {"name": "CF", "ip": "1.1.1.1"}],
+        use_builtin=False,
+        use_custom=True,
+        custom_domains="\n".join(f"h{i}.example.org" for i in range(60)),
+    )
+    # The original run is created directly in storage, so no packet is sent to 1.1.1.1.
+    svc = c.app.state.service
+    prepared = svc.prepare(RunRequest(profile="quick", consent_custom_public=True))
+    run_id = "20261209-120000-abcdef"
+    svc.store.create_run(
+        run_id,
+        profile="quick",
+        seed=prepared.plan.seed,
+        algorithm_version=1,
+        workload_hash=prepared.plan.workload_hash(),
+        config=prepared.config,
+        planned=prepared.plan.lookup_count,
+    )
+    svc.store.set_status(run_id, "completed")
+    r = c.post(f"/api/runs/{run_id}/replay", json={})
+    assert r.status_code == 400
+    d = r.json()["detail"]
+    assert d["code"] == "consent_required" and d["endpoints"] == ["1.1.1.1"]
+    assert c.get("/api/status").json()["active"] is False
 
 
 def test_no_servers_and_negative_needs_zone(client, fakes):
