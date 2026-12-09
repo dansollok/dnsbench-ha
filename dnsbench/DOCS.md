@@ -77,4 +77,4 @@ Open an issue at https://github.com/dansollok/dnsbench-ha/issues and attach an
 
 ## Licence
 
-See the repository for licence information.
+MIT. See the `LICENSE` file in the repository.

@@ -5,10 +5,8 @@ owner's explicit approval each time.
 
 ## Owner decisions before the first public release
 
-- [ ] **Licence.** None is set. Proposal: MIT (permissive, compatible with
-      dnspython (ISC), FastAPI/Starlette/uvicorn (BSD/MIT) and pydantic (MIT)).
-      Add `LICENSE` at the root and mention it in `dnsbench/DOCS.md`.
-- [ ] Approve merging `feat/v0.1.0` into `main` and pushing.
+- [x] **Licence.** MIT (`LICENSE`), chosen 2026-12-09.
+- [x] Merge `feat/v0.1.0` into `main` and push (approved 2026-12-09).
 - [ ] Decide whether to keep `stage: experimental` for 0.1.0.
 
 ## Before every release

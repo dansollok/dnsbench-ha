@@ -66,5 +66,4 @@ make verify    # lint, types, tests, coverage gate, browser and container tests
 
 ## Licence
 
-No licence has been chosen yet. Until the owner adds one, all rights are
-reserved. See [docs/release-checklist.md](docs/release-checklist.md).
+[MIT](LICENSE).

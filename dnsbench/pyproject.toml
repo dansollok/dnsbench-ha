@@ -3,6 +3,7 @@ name = "dnsbench"
 version = "0.1.0"
 description = "Compare DNS resolvers from the network path of a Home Assistant host."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "dnspython>=2.7",

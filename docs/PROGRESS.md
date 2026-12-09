@@ -28,7 +28,7 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
   dead server never blocks others (keeps the seeded rotation meaningful).
 - CSRF: per-process token in the page + `X-DNSBench-CSRF` header, JSON only,
   `Sec-Fetch-Site` check; client IP allowlist (172.30.32.2 in HA).
-- No licence file added: MIT proposed to owner (docs/distribution.md).
+- Licence: MIT, chosen by the owner 2026-12-09 (`LICENSE`).
 - Replay re-asks consent when custom names go to public resolvers.
 - Anonymised export masks non-preset names, addresses and ports, own names,
   test zone, answers and error details.
@@ -53,5 +53,5 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 
 ## Next action
 
-Waiting for the owner: licence choice, approval to push/merge, HA lab test
-(docs/ha-lab.md). Nothing else is open.
+Merged to `main` and pushed 2026-12-09 (owner approval). Open: check the first
+CI run, HA lab test (docs/ha-lab.md), decision on tag/release.

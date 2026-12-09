@@ -105,7 +105,6 @@ Dependencies are locked with `uv.lock` and exported to a hash-pinned
 
 ## Licence
 
-The repository has no licence. A licence must be chosen by the owner before
-publication. Proposal: **MIT** (short, permissive, compatible with all
-dependencies: dnspython ISC, FastAPI/Starlette/uvicorn BSD-3/MIT,
-pydantic MIT). Recorded in the release checklist as an owner decision.
+**MIT**, chosen by the owner on 2026-12-09 (short, permissive, compatible
+with all dependencies: dnspython ISC, FastAPI/Starlette/uvicorn BSD-3/MIT,
+pydantic MIT). See `LICENSE`.
