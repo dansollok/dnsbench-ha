@@ -53,5 +53,12 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 
 ## Next action
 
-Merged to `main` and pushed 2026-12-09 (owner approval). Open: check the first
-CI run, HA lab test (docs/ha-lab.md), decision on tag/release.
+- 2026-12-09 CI on GitHub: first run (d1060ed) failed in e2e (375 px overflow
+  from a long IPv6 address with the runner's fonts); fixed in aa163b8, CI green
+  (lint/tests, e2e, container amd64 + aarch64 emulated build).
+- 2026-12-09 tag `v0.1.0` (aa163b8) and GitHub pre-release published
+  (owner approval).
+
+## Next action
+
+Open: HA lab test (docs/ha-lab.md) on a real Home Assistant.
