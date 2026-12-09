@@ -1,5 +1,5 @@
 name: DNSBench
-version: "0.1.0"
+version: "0.1.1"
 slug: dnsbench
 description: Compare DNS resolvers (router, Pi-hole, Unbound, public) from your Home Assistant host.
 url: https://github.com/dansollok/dnsbench-ha

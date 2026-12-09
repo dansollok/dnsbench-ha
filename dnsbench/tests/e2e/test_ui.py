@@ -253,3 +253,38 @@ def test_preview_consent_and_small_pool(stack, new_page):
     assert "Destinations" in page.inner_text("dialog[open]")
     page.click("dialog[open] button:text-is('Cancel')")
     assert page.console_errors == []
+
+
+def test_typing_in_setup_survives_polling(stack, new_page):
+    """Status polling must never rebuild the Setup forms while the user types.
+
+    Regression: the page redrew the active tab on every poll (5 s idle, 1 s
+    during a run), so a half-typed server address was wiped.
+    """
+    fx = stack["fixtures"]
+    page = new_page()
+    page.goto(stack["url"])
+    page.click("#tab-setup")
+    # Idle: type slowly across more than one 5 s poll.
+    page.locator("#add-name").press_sequentially("Rout", delay=50)
+    page.wait_for_timeout(5_500)
+    page.locator("#add-name").press_sequentially("er", delay=50)
+    assert page.input_value("#add-name") == "Router"
+    page.fill("#add-name", "")
+    add_server(page, "Dead fixture", fx["dead"])
+    # Active run: polls every second. Start it, then type on the Setup tab.
+    page.click("#run-btn")
+    page.click("dialog[open] button.primary")
+    page.wait_for_selector("#stop-btn:enabled")
+    page.click("#tab-setup")
+    addr = f"{fx['fast'].host}:{fx['fast'].port}"
+    page.locator("#add-name").press_sequentially("Fast fixture", delay=150)
+    page.locator("#add-addr").press_sequentially(addr, delay=150)
+    page.locator("#custom-domains").press_sequentially("example.org", delay=150)
+    assert page.input_value("#add-name") == "Fast fixture"
+    assert page.input_value("#add-addr") == addr
+    assert page.input_value("#custom-domains") == "example.org"
+    assert page.evaluate("document.activeElement.id") == "custom-domains"
+    page.click("#stop-btn")
+    page.wait_for_selector("#run-btn:enabled", timeout=15_000)
+    assert page.console_errors == []

@@ -4,6 +4,17 @@ All notable changes to this app. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-09
+
+### Fixed
+
+- Text typed in Setup (for example a new server's name or address) was
+  cleared after a few seconds, because the page redrew the Setup tab on every
+  status poll. Setup is no longer redrawn by polling, and History only when a
+  run starts, finishes or changes status.
+- Long addresses (for example IPv6 with a port) no longer make the page wider
+  than narrow phone screens.
+
 ## [0.1.0] - 2026-12-09
 
 First usable release (experimental).

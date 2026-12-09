@@ -235,6 +235,7 @@
     clearTimeout(state.timer);
     const seq = ++pollSeq;
     let fresh;
+    const before = runKey(state.status);
     try {
       fresh = await api("GET", "api/status");
       if (seq !== pollSeq) return; // a newer poll started meanwhile
@@ -257,8 +258,16 @@
       if (s.run) await loadDetail(s.run.id);
     }
     updateControls();
-    renderTab();
+    // Only views that show live data are redrawn on every poll. Setup holds
+    // forms the user is typing in, so polling must never rebuild it; History
+    // is redrawn only when a run starts, finishes or changes status.
+    if (LIVE_TABS.includes(state.tab) || (state.tab === "history" && runKey(s) !== before)) renderTab();
     state.timer = setTimeout(poll, s.active ? 1000 : 5000);
+  }
+  const LIVE_TABS = ["bench", "details", "concl"];
+  function runKey(st) {
+    if (!st || !st.run) return "";
+    return `${st.active}|${st.run.id}|${st.run.status}`;
   }
 
   function updateControls() {
