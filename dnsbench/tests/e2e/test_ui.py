@@ -40,6 +40,19 @@ def shot(page, name):
 def no_horizontal_overflow(page, width):
     sw = page.evaluate("document.documentElement.scrollWidth")
     assert sw <= width + 1, f"page is {sw}px wide at {width}px viewport"
+    # Font metrics differ between machines (CI showed a 23 px overflow that the
+    # dev box did not). Widen monospace text by 40 % so the check does not
+    # depend on which fonts happen to be installed.
+    sw = page.evaluate(
+        """() => {
+            const els = [...document.querySelectorAll('.mono, code')];
+            els.forEach((e) => { e.style.fontSize = '1.3em'; e.style.letterSpacing = '0.1em'; });
+            const w = document.documentElement.scrollWidth;
+            els.forEach((e) => { e.style.fontSize = ''; e.style.letterSpacing = ''; });
+            return w;
+        }"""
+    )
+    assert sw <= width + 1, f"page is {sw}px wide at {width}px with wider monospace"
 
 
 def test_full_flow_desktop(stack, new_page):

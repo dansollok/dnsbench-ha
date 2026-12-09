@@ -88,7 +88,7 @@ h1 { font-size: 1.25rem; margin: 0; letter-spacing: .01em; }
 h2 { font-size: 1.1rem; margin: 1.2rem 0 .5rem; }
 h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
 a { color: var(--accent); }
-code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; min-width: 0; }
 
 .top {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
