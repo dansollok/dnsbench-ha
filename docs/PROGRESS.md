@@ -59,6 +59,11 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
   (reported by the owner from a real install). Fixed with an e2e regression
   test. 132 unit/integration, 7 HA config, 9 e2e, 2 container passed; CI green.
   Tag `v0.1.1` and GitHub pre-release published (owner approval).
+- 2026-12-10 0.2.0 (a08974d): 1666 built-in names, 11 public providers, button
+  for ten popular resolvers. `make verify` exit 0: 133 unit/integration, 7 HA
+  config, 12 e2e, 2 container passed; CI green. One real Standard run against
+  the ten popular resolvers completed. IPv6 presets not tested (no IPv6 here).
+  Tag `v0.2.0` and GitHub pre-release published (owner approval).
 
 ## Next action
 
