@@ -50,15 +50,16 @@ Branch: `feat/v0.1.0` (local; push/release need separate approval).
 - Resource check: Extended 2700 lookups 3.4 s, peak RSS 57 MiB, no fd/thread
   leaks after 5 stops; container 41.5 MiB after Standard. Dispatcher CPU for a
   16-server × 150-name × A+AAAA × 3-series plan (14 400 lookups): 0.35 s.
-
-## Next action
-
 - 2026-12-09 CI on GitHub: first run (d1060ed) failed in e2e (375 px overflow
   from a long IPv6 address with the runner's fonts); fixed in aa163b8, CI green
   (lint/tests, e2e, container amd64 + aarch64 emulated build).
 - 2026-12-09 tag `v0.1.0` (aa163b8) and GitHub pre-release published
   (owner approval).
+- 2026-12-10 0.1.1 (3524615): Setup inputs were cleared by status polling
+  (reported by the owner from a real install). Fixed with an e2e regression
+  test. 132 unit/integration, 7 HA config, 9 e2e, 2 container passed; CI green.
+  Tag `v0.1.1` and GitHub pre-release published (owner approval).
 
 ## Next action
 
-Open: HA lab test (docs/ha-lab.md) on a real Home Assistant.
+Open: complete the HA lab test (docs/ha-lab.md) on a real Home Assistant.
