@@ -3,7 +3,7 @@
 Compare DNS resolvers from the network your Home Assistant host lives on.
 
 Add your router, Pi-hole or Unbound, pick public resolvers if you like
-(Cloudflare, Google, Quad9), press **Run** and see both **speed** and
+(Cloudflare, Google, Quad9, OpenDNS and more), press **Run** and see both **speed** and
 **stability**: first lookups, repeated lookups (cache effect) and, if you have
 a test zone, negative answers. The test runs on the server, so you can close
 the browser while it runs.

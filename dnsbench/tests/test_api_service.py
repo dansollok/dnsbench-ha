@@ -114,7 +114,8 @@ def test_info_and_builtin(client):
     _, c = client
     info = c.get("/api/info").json()
     assert sum(info["regions"].values()) >= 150 and info["profiles"]["standard"] == 50
-    assert {p["key"] for p in info["presets"]} == {"cloudflare", "google", "quad9"}
+    assert {"cloudflare", "google", "quad9", "opendns"} <= {p["key"] for p in info["presets"]}
+    assert sum(p["popular"] for p in info["presets"]) == 10
     assert len(c.get("/api/domains/builtin").json()["domains"]) >= 150
 
 
@@ -134,13 +135,19 @@ def test_preview_counts_and_warnings(client, fakes):
 
 def test_pool_too_small_and_explicit_smaller(client, fakes):
     _, c = client
-    put_settings(c, endpoints=[ep("A", fakes.servers[0])], regions=["nordic"])
+    put_settings(
+        c,
+        endpoints=[ep("A", fakes.servers[0])],
+        use_builtin=False,
+        use_custom=True,
+        custom_domains="\n".join(f"h{i}.example.org" for i in range(40)),
+    )
     r = c.post("/api/preview", json={"profile": "extended"})
     assert r.status_code == 200 and r.json()["ok"] is False
     d = r.json()["problem"]
     r = c.post("/api/runs", json={"profile": "extended"})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "pool_too_small"
-    assert d["code"] == "pool_too_small" and d["requested"] == 150 and d["available"] < 150
+    assert d["code"] == "pool_too_small" and d["requested"] == 150 and d["available"] == 40
     r = c.post("/api/preview", json={"profile": "extended", "accept_smaller": True})
     assert r.status_code == 200 and r.json()["name_count"] == d["available"]
 
@@ -492,3 +499,18 @@ def test_store_basics(tmp_path):
     assert len(s.get_run("r1")["error"]) == 500
     assert s.prune(0) == ["r1"]
     s.close()
+
+
+def test_twelve_servers_in_one_run(client):
+    _, c = client
+    servers = [FakeDNSServer(default=Behavior(delay_ms=1 + 3 * i)) for i in range(12)]
+    with FakeDNSThread(servers):
+        put_settings(c, endpoints=[ep(f"S{i}", s) for i, s in enumerate(servers)])
+        run_id = _run(c, profile="standard")
+        wait_done(c)
+    det = c.get(f"/api/runs/{run_id}").json()
+    assert det["run"]["status"] == "completed" and det["run"]["done"] == 12 * 50 * 2
+    asked = [{q.qname for q in s.received} for s in servers]
+    assert all(a == asked[0] and len(a) == 50 for a in asked)
+    entries = det["recommendation"]["entries"]
+    assert len(entries) == 12 and det["recommendation"]["winner"] is not None

@@ -90,7 +90,11 @@ def test_presets_are_valid_public_unicast():
             assert parse_address(ip)[0] == ip and classify(ip) == "public"
             assert ip not in seen
             seen.add(ip)
-    assert len(seen) == 12
+    assert len({p.key for p in PRESETS}) == len(PRESETS)
+    popular = [p for p in PRESETS if p.popular]
+    assert len(popular) == 10
+    # The button adds the first address, which must be IPv4 (IPv6 is often missing).
+    assert all(":" not in p.addresses[0][1] for p in popular)
 
 
 def test_parse_import_report():
@@ -146,9 +150,9 @@ def test_parse_custom_limits_and_report():
 
 def test_builtin_list_is_curated_and_large_enough():
     names = builtin_domains()
-    assert len(names) >= 150 and len({d.name for d in names}) == len(names)
+    assert len(names) >= 1500 and len({d.name for d in names}) == len(names)
     assert {d.region for d in names} == set(REGIONS)
-    assert sum(d.region == "dk" for d in names) >= 50
+    assert min(sum(d.region == r for d in names) for r in REGIONS) >= 300
     pool = select_pool(["dk"], parse_custom("dr.dk\nmine.example\n").domains)
     assert pool[-1].name == "mine.example" and sum(d.name == "dr.dk" for d in pool) == 1
     assert [d.name for d in select_pool(None, [], use_builtin=False)] == []

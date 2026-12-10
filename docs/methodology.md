@@ -31,15 +31,19 @@ Things that can change the meaning of the result:
   and de-duplicated by (address, port). IPv6 with a port is written
   `[2001:db8::1]:5353`. Multicast, unspecified, broadcast, reserved and IPv6
   link-local addresses are refused. There is no subnet scanning.
-- Presets (verified 2026-12-09 on the providers' pages): Cloudflare
-  `1.1.1.1`, `1.0.0.1`, `2606:4700:4700::1111`, `2606:4700:4700::1001` (no
-  filtering, DNSSEC validation); Google `8.8.8.8`, `8.8.4.4`,
-  `2001:4860:4860::8888`, `2001:4860:4860::8844` (no filtering apart from rare
-  security/legal cases, DNSSEC validation, sends ECS); Quad9 `9.9.9.9`,
-  `149.112.112.112`, `2620:fe::fe`, `2620:fe::9` (blocks malicious domains,
-  DNSSEC validation). Nothing is added automatically.
-- The built-in list has 244 hand-picked names (77 Danish, 49 Nordic, 118
-  global) in `dnsbench/src/dnsbench/data/domains.txt`, with its origin noted in
+- Presets: Cloudflare, Google, Quad9, OpenDNS, AdGuard DNS, CleanBrowsing,
+  Control D, DNS4EU, Gcore, DNS.SB and DNS.WATCH, plus variants of five of them
+  with the opposite filtering. Addresses, filtering and the provider page they
+  were verified on (2026-12-10) are in `dnsbench/src/dnsbench/endpoints.py`.
+  Only services that answer plain DNS on port 53 are included. Nothing is
+  added automatically; one button adds ten popular resolvers.
+- Resolvers that filter answer some names with a block address or NXDOMAIN.
+  Compare speed, but remember that they do not do the same job.
+- The built-in list has 1666 hand-picked names (429 Danish, 359 Nordic, 878
+  global). Two Standard runs on the full list share only one or two of their 50
+  names on average, so repeated runs are not just measuring a cache your
+  earlier run filled. Every name had an A record on eleven public resolvers on
+  2026-12-10 (`tools/check_domains.py`). The list is in `dnsbench/src/dnsbench/data/domains.txt`, with its origin noted in
   the file. Your own names are normalised (trim, lower case, IDNA/UTS-46,
   label ≤ 63 and name ≤ 253 characters), de-duplicated, and invalid lines are
   reported with a reason.

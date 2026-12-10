@@ -22,6 +22,7 @@ dnsbench/                    the app folder = Docker build context = Python proj
     devtools/                fakedns (test DNS server), demo (UI with TEST fixtures)
   tests/                     unit, integration, e2e (Playwright), container
 tools/render_images.py       renders icon.png and logo.png from the SVG mark
+tools/check_domains.py       opt-in: checks the built-in names on public resolvers
 ```
 
 Engine, storage, API and UI are separate layers. One process owns the queue;

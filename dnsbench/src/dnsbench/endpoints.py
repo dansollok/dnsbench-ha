@@ -181,9 +181,13 @@ class Preset:
     profile: str
     source: str
     addresses: tuple[tuple[str, str], ...]  # (label, ip)
+    popular: bool = False
 
 
-# Verified 2026-12-09 against the providers' own documentation (see docs/methodology.md).
+# Addresses verified 2026-12-10 against the `source` page of each provider. Only
+# services that answer plain DNS on port 53 belong here (UncensoredDNS,
+# for example, turned it off in 2022). `popular` marks the ten presets
+# that the "Add popular resolvers" button adds, one IPv4 address each.
 PRESETS: tuple[Preset, ...] = (
     Preset(
         "cloudflare",
@@ -196,6 +200,7 @@ PRESETS: tuple[Preset, ...] = (
             ("Cloudflare IPv6 primary", "2606:4700:4700::1111"),
             ("Cloudflare IPv6 secondary", "2606:4700:4700::1001"),
         ),
+        popular=True,
     ),
     Preset(
         "google",
@@ -208,6 +213,7 @@ PRESETS: tuple[Preset, ...] = (
             ("Google IPv6 primary", "2001:4860:4860::8888"),
             ("Google IPv6 secondary", "2001:4860:4860::8844"),
         ),
+        popular=True,
     ),
     Preset(
         "quad9",
@@ -219,6 +225,168 @@ PRESETS: tuple[Preset, ...] = (
             ("Quad9 149.112.112.112", "149.112.112.112"),
             ("Quad9 IPv6 primary", "2620:fe::fe"),
             ("Quad9 IPv6 secondary", "2620:fe::9"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "opendns",
+        "OpenDNS (Cisco Umbrella)",
+        "Blocks phishing and malware domains",
+        "https://umbrella.cisco.com/products/recursive-dns-services",
+        (
+            ("OpenDNS 208.67.222.222", "208.67.222.222"),
+            ("OpenDNS 208.67.220.220", "208.67.220.220"),
+            ("OpenDNS IPv6 primary", "2620:119:35::35"),
+            ("OpenDNS IPv6 secondary", "2620:119:53::53"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "adguard",
+        "AdGuard DNS",
+        "Blocks ads and trackers",
+        "https://adguard-dns.io/en/public-dns.html",
+        (
+            ("AdGuard 94.140.14.14", "94.140.14.14"),
+            ("AdGuard 94.140.15.15", "94.140.15.15"),
+            ("AdGuard IPv6 primary", "2a10:50c0::ad1:ff"),
+            ("AdGuard IPv6 secondary", "2a10:50c0::ad2:ff"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "cleanbrowsing",
+        "CleanBrowsing Security Filter",
+        "Blocks malware, phishing and cryptomining",
+        "https://cleanbrowsing.org/learn/configure-free-filtering",
+        (
+            ("CleanBrowsing 185.228.168.9", "185.228.168.9"),
+            ("CleanBrowsing 185.228.169.9", "185.228.169.9"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "controld",
+        "Control D",
+        "Unfiltered",
+        "https://docs.controld.com/docs/free-dns",
+        (
+            ("Control D 76.76.2.0", "76.76.2.0"),
+            ("Control D 76.76.10.0", "76.76.10.0"),
+            ("Control D IPv6 primary", "2606:1a40::"),
+            ("Control D IPv6 secondary", "2606:1a40:1::"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "dns4eu",
+        "DNS4EU Protective",
+        "EU service; blocks fraudulent and malicious domains",
+        "https://joindns4.eu/for-public",
+        (
+            ("DNS4EU 86.54.11.1", "86.54.11.1"),
+            ("DNS4EU 86.54.11.201", "86.54.11.201"),
+            ("DNS4EU IPv6 primary", "2a13:1001::86:54:11:1"),
+            ("DNS4EU IPv6 secondary", "2a13:1001::86:54:11:201"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "gcore",
+        "Gcore Public DNS",
+        "General-purpose public resolver",
+        "https://gcore.com/public-dns",
+        (
+            ("Gcore 95.85.95.85", "95.85.95.85"),
+            ("Gcore 2.56.220.2", "2.56.220.2"),
+            ("Gcore IPv6 primary", "2a03:90c0:999d::1"),
+            ("Gcore IPv6 secondary", "2a03:90c0:9992::1"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "dnssb",
+        "DNS.SB",
+        "General-purpose public resolver",
+        "https://dns.sb/guide/",
+        (
+            ("DNS.SB 185.222.222.222", "185.222.222.222"),
+            ("DNS.SB 45.11.45.11", "45.11.45.11"),
+            ("DNS.SB IPv6 primary", "2a09::"),
+            ("DNS.SB IPv6 secondary", "2a11::"),
+        ),
+        popular=True,
+    ),
+    Preset(
+        "dnswatch",
+        "DNS.WATCH",
+        "No logging and DNSSEC validation, according to the provider",
+        "https://dns.watch/",
+        (
+            ("DNS.WATCH 84.200.69.80", "84.200.69.80"),
+            ("DNS.WATCH 84.200.70.40", "84.200.70.40"),
+            ("DNS.WATCH IPv6 primary", "2001:1608:10:25::1c04:b12f"),
+            ("DNS.WATCH IPv6 secondary", "2001:1608:10:25::9249:d69b"),
+        ),
+    ),
+    Preset(
+        "cloudflare-malware",
+        "Cloudflare for Families (malware)",
+        "Variant of Cloudflare that blocks malware and phishing",
+        "https://developers.cloudflare.com/1.1.1.1/ip-addresses/",
+        (
+            ("Cloudflare malware 1.1.1.2", "1.1.1.2"),
+            ("Cloudflare malware 1.0.0.2", "1.0.0.2"),
+            ("Cloudflare malware IPv6 primary", "2606:4700:4700::1112"),
+            ("Cloudflare malware IPv6 secondary", "2606:4700:4700::1002"),
+        ),
+    ),
+    Preset(
+        "quad9-unsecured",
+        "Quad9 unsecured",
+        "Variant of Quad9 without malware blocking; DNSSEC validation",
+        "https://quad9.net/service/service-addresses-and-features/",
+        (
+            ("Quad9 unsecured 9.9.9.10", "9.9.9.10"),
+            ("Quad9 unsecured 149.112.112.10", "149.112.112.10"),
+            ("Quad9 unsecured IPv6 primary", "2620:fe::10"),
+            ("Quad9 unsecured IPv6 secondary", "2620:fe::fe:10"),
+        ),
+    ),
+    Preset(
+        "adguard-unfiltered",
+        "AdGuard DNS non-filtering",
+        "Variant of AdGuard DNS without blocking",
+        "https://adguard-dns.io/en/public-dns.html",
+        (
+            ("AdGuard unfiltered 94.140.14.140", "94.140.14.140"),
+            ("AdGuard unfiltered 94.140.14.141", "94.140.14.141"),
+            ("AdGuard unfiltered IPv6 primary", "2a10:50c0::1:ff"),
+            ("AdGuard unfiltered IPv6 secondary", "2a10:50c0::2:ff"),
+        ),
+    ),
+    Preset(
+        "controld-malware",
+        "Control D malware",
+        "Variant of Control D that blocks malware",
+        "https://docs.controld.com/docs/free-dns",
+        (
+            ("Control D malware 76.76.2.1", "76.76.2.1"),
+            ("Control D malware 76.76.10.1", "76.76.10.1"),
+            ("Control D malware IPv6 primary", "2606:1a40::1"),
+            ("Control D malware IPv6 secondary", "2606:1a40:1::1"),
+        ),
+    ),
+    Preset(
+        "dns4eu-unfiltered",
+        "DNS4EU Unfiltered",
+        "Variant of DNS4EU without protective blocking (court-ordered blocks may apply)",
+        "https://joindns4.eu/for-public",
+        (
+            ("DNS4EU unfiltered 86.54.11.100", "86.54.11.100"),
+            ("DNS4EU unfiltered 86.54.11.200", "86.54.11.200"),
+            ("DNS4EU unfiltered IPv6 primary", "2a13:1001::86:54:11:100"),
+            ("DNS4EU unfiltered IPv6 secondary", "2a13:1001::86:54:11:200"),
         ),
     ),
 )
@@ -234,6 +402,7 @@ def presets_as_dicts() -> list[dict[str, object]]:
             "provider": p.provider,
             "profile": p.profile,
             "source": p.source,
+            "popular": p.popular,
             "addresses": [{"name": n, "ip": ip} for n, ip in p.addresses],
         }
         for p in PRESETS

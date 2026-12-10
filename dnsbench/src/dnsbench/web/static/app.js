@@ -685,6 +685,21 @@
   }
 
   // ---------------------------------------------------------------- setup view
+  function popularButton(s, present) {
+    const all = state.info.presets.filter((p) => p.popular).map((p) => ({ ...p.addresses[0], preset: p.key }));
+    const missing = all.filter((a) => !present.has(`${a.ip}|53`));
+    return h("div", { class: "form-row" }, h("button", {
+      type: "button", class: "btn primary", id: "add-popular", disabled: !missing.length,
+      text: missing.length ? `Add ${missing.length} popular resolver${missing.length === 1 ? "" : "s"}` : "Popular resolvers added",
+      onclick: async () => {
+        // Only tick as many as fit in one run; the rest are added unticked.
+        const room = Math.max(0, state.info.max_servers - s.endpoints.filter((e) => e.enabled).length);
+        const eps = missing.map((a, i) => ({ name: a.name, ip: a.ip, port: 53, enabled: i < room, preset: a.preset }));
+        const off = Math.max(0, missing.length - room);
+        const msg = `${missing.length} resolver${missing.length === 1 ? "" : "s"} added.` + (off ? ` ${off} left unticked: at most ${state.info.max_servers} servers per run.` : "");
+        if (await saveSettings({ endpoints: s.endpoints.concat(eps) }, msg)) renderSetup();
+      } }));
+  }
   async function saveSettings(patch, msg) {
     const s = { ...state.settings, ...patch };
     const body = {
@@ -749,6 +764,7 @@
     root.append(h("section", { class: "card", "aria-labelledby": "h-presets" },
       h("h2", { id: "h-presets", text: "Public resolvers" }),
       h("p", { class: "hint", text: "Optional. Pick the addresses you want to compare; nothing is added automatically." }),
+      popularButton(s, present),
       state.info.presets.map((p) => h("div", { class: "preset" },
         h("div", { class: "row-name", text: p.provider }),
         h("div", { class: "hint", text: p.profile }),

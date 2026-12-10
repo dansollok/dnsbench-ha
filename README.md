@@ -2,7 +2,7 @@
 
 DNSBench is a Home Assistant **app** (formerly called add-on) that compares DNS
 resolvers from the network your Home Assistant host is on. Add your router,
-Pi-hole or Unbound, optionally pick Cloudflare, Google or Quad9, press **Run**
+Pi-hole or Unbound, optionally pick from 11 public DNS providers, press **Run**
 and see both speed and stability. The test runs on the server; you can close
 the browser while it runs.
 

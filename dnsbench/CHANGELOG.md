@@ -4,6 +4,22 @@ All notable changes to this app. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- Public resolvers to choose from: OpenDNS, AdGuard DNS, CleanBrowsing,
+  Control D, DNS4EU, Gcore, DNS.SB and DNS.WATCH, next to Cloudflare, Google
+  and Quad9, plus filtering or non-filtering variants of five of them.
+- A button in Setup adds ten popular resolvers at once. A run can compare up
+  to 16 servers.
+
+### Changed
+
+- The built-in list grew from 244 to 1666 names (429 Danish, 359 Nordic, 878
+  global), so repeated runs rarely ask for the same names. Every name was
+  checked on eleven public resolvers.
+
 ## [0.1.1] - 2026-12-09
 
 ### Fixed

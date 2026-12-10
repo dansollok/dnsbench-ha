@@ -9,7 +9,8 @@ Home Assistant host**. It never changes any DNS setting.
 2. Go to **Setup** and add your own resolvers, for example your router
    (`192.168.1.1`), a Pi-hole or Unbound (`192.168.1.53`, or
    `[fd00::53]:5353` for IPv6 with a port). You can import one per line.
-3. Optionally add public resolvers (Cloudflare, Google, Quad9). Each entry
+3. Optionally add public resolvers (Cloudflare, Google, Quad9, OpenDNS, AdGuard and
+   more, or ten popular ones with one button). Each entry
    shows its filtering profile. Nothing is added for you.
 4. Pick a profile and press **Run**. The start dialog lists every address that
    will receive queries, the number of lookups and the estimated time.

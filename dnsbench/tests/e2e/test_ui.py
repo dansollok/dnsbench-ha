@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
+from dnsbench.devtools.fakedns import Behavior, FakeDNSServer, FakeDNSThread
 from tests.e2e.conftest import ARTIFACTS
 
 pytestmark = pytest.mark.e2e
@@ -241,8 +242,9 @@ def test_preview_consent_and_small_pool(stack, new_page):
     page = new_page()
     page.goto(stack["url"])
     add_server(page, "Fast fixture", fx["fast"])
-    page.uncheck("input[name=region][value=global]")
-    page.uncheck("input[name=region][value=nordic]")
+    page.uncheck("label:has-text('Use the built-in list') input")
+    page.check("label:has-text('Add my own names') input")
+    page.fill("#custom-domains", "\n".join(f"h{i}.example.org" for i in range(40)))
     page.click("text=Save domain options")
     page.wait_for_selector("text=Options saved.")
     page.select_option("#profile", "extended")
@@ -288,3 +290,47 @@ def test_typing_in_setup_survives_polling(stack, new_page):
     page.click("#stop-btn")
     page.wait_for_selector("#run-btn:enabled", timeout=15_000)
     assert page.console_errors == []
+
+
+def test_popular_resolvers_button_and_server_limit(stack, new_page):
+    """Adds presets only; never starts a run, so nothing is sent to them."""
+    page = new_page()
+    page.goto(stack["url"])
+    page.click("#tab-setup")
+    page.click("button:text-is('+ 1.1.1.1')")
+    page.wait_for_selector("button:text-is('Add 9 popular resolvers')")
+    page.click("summary:has-text('Import several')")
+    page.fill("#import-text", "\n".join(f"Own {i}, 10.9.8.{i}" for i in range(1, 10)))
+    page.click("button:text-is('Import')")
+    page.wait_for_selector(".ep-list >> text=Own 9")
+    page.click("#add-popular")
+    page.wait_for_selector("button:text-is('Popular resolvers added')")
+    # 1 + 9 + 9 servers, but only 16 may be ticked for one run.
+    assert page.locator(".ep-list input[type=checkbox]").count() == 19
+    assert page.locator(".ep-list input[type=checkbox]:checked").count() == 16
+    assert page.is_disabled("#add-popular")
+    assert page.console_errors == []
+
+
+@pytest.mark.parametrize("width", [1280, 375])
+def test_twelve_servers_compared(stack, new_page, width):
+    servers = [FakeDNSServer(default=Behavior(delay_ms=2 + 3 * i)) for i in range(12)]
+    with FakeDNSThread(servers):
+        page = new_page(width=width)
+        page.goto(stack["url"])
+        page.click("#tab-setup")
+        page.click("summary:has-text('Import several')")
+        text = "\n".join(f"TEST resolver {i + 1}, {s.host}:{s.port}" for i, s in enumerate(servers))
+        page.fill("#import-text", text)
+        page.click("button:text-is('Import')")
+        page.wait_for_selector(".ep-list >> text=TEST resolver 12")
+        run_and_wait(page)
+        page.click("#tab-bench")
+        page.wait_for_selector(".badge >> text=fastest")
+        assert page.locator(".rows .row").count() == 12
+        for tab in ("bench", "details", "concl"):
+            page.click(f"#tab-{tab}")
+            page.wait_for_timeout(300)
+            no_horizontal_overflow(page, width)
+            shot(page, f"twelve-{tab}-{width}")
+        assert page.console_errors == []
